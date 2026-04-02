@@ -1,0 +1,49 @@
+---
+title: "Cline"
+description: "Autonomous VS Code coding agent with MCP support, browser integration, and human-in-the-loop approval."
+---
+
+**GitHub:** [cline/cline](https://github.com/cline/cline)
+
+Cline (formerly Claude Dev) is one of the most popular open-source AI coding agents in the VS Code ecosystem. It goes well beyond autocomplete — Cline can create and edit files, run terminal commands, use the browser, and execute multi-step tasks autonomously, all while keeping you in control through a human-in-the-loop approval interface.
+
+## What makes it special
+
+<AccordionGroup>
+  <Accordion title="Agentic workflow with human-in-the-loop approval">
+    Cline doesn't just suggest code — it acts. It can create and edit files, run terminal commands, and complete multi-step tasks from a single prompt. Every action is surfaced in a GUI for your approval before it executes, so you stay in control without losing the speed benefit of automation.
+  </Accordion>
+  <Accordion title="Model-agnostic">
+    Cline works with any LLM provider: OpenAI, Anthropic, Google, Mistral, local models via Ollama or LM Studio, or any OpenAI-compatible API. You are never locked into a single AI provider, and you can swap models mid-project.
+  </Accordion>
+  <Accordion title="First-class MCP support">
+    Cline has built-in support for the Model Context Protocol (MCP), allowing it to connect to external tools, databases, APIs, and services through a standardized interface. This makes it one of the most extensible agents in the ecosystem.
+  </Accordion>
+  <Accordion title="Context-aware codebase understanding">
+    Cline reads your entire project structure, understands file relationships, and parses error messages to make intelligent decisions about what to change and why — without you having to manually specify which files to include.
+  </Accordion>
+  <Accordion title="Browser integration">
+    Cline can launch a browser, take screenshots, click elements, fill forms, and test web applications directly from within VS Code. This is especially powerful for frontend development workflows and debugging rendering issues.
+  </Accordion>
+</AccordionGroup>
+
+## Best for
+
+<Tip>
+  Developers who want a powerful, autonomous coding agent directly in VS Code with full control over which LLM they use.
+</Tip>
+
+## Quick start
+
+Install Cline from the VS Code Marketplace:
+
+1. Open VS Code
+2. Open the Extensions panel (`Ctrl+Shift+X` / `Cmd+Shift+X`)
+3. Search for **Cline**
+4. Click **Install**
+
+Once installed, open the Cline panel from the activity bar and configure your preferred LLM provider in the settings.
+
+## License
+
+Apache 2.0

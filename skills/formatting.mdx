@@ -1,0 +1,338 @@
+---
+title: "Formatting"
+description: "No semicolons, single quotes, trailing commas, indentation, and commenting philosophy"
+---
+
+The project uses [Biome](https://biomejs.dev/) for formatting and ESLint with custom rules for linting.
+
+## No semicolons
+
+The codebase omits semicolons entirely:
+
+```typescript
+// correct
+import { getCwd } from '../../utils/cwd.js'
+const result = await search()
+export function toError(e: unknown): Error {
+  return e instanceof Error ? e : new Error(String(e))
+}
+
+// wrong
+import { getCwd } from '../../utils/cwd.js';
+const result = await search();
+```
+
+<Note>
+  Semicolons appear in compiled/generated UI files (React compiler output). Those files are auto-generated and should not be manually edited.
+</Note>
+
+## Single quotes
+
+Always use single quotes for string literals:
+
+```typescript
+const name = 'GrepTool'
+import { getCwd } from '../../utils/cwd.js'
+this.name = 'AbortError'
+```
+
+Use template literals (backticks) when interpolation or multiline content is needed:
+
+```typescript
+const message = `Found ${count} files`
+const description = `A powerful search tool built on ripgrep
+
+  Usage:
+  - ALWAYS use ${GREP_TOOL_NAME} for search tasks.
+`
+```
+
+## Trailing commas
+
+Use trailing commas in all multiline constructs:
+
+```typescript
+// Function parameters
+export class ShellError extends Error {
+  constructor(
+    public readonly stdout: string,
+    public readonly stderr: string,
+    public readonly code: number,
+    public readonly interrupted: boolean,   // trailing comma
+  ) {
+    super('Shell command failed')
+  }
+}
+
+// Object literals
+const LEVEL_ORDER: Record<DebugLogLevel, number> = {
+  verbose: 0,
+  debug: 1,
+  info: 2,
+  warn: 3,
+  error: 4,    // trailing comma
+}
+
+// Array literals
+const VCS_DIRECTORIES_TO_EXCLUDE = [
+  '.git',
+  '.svn',
+  '.hg',
+  '.bzr',
+  '.jj',
+  '.sl',    // trailing comma
+] as const
+
+// Import lists
+import {
+  type DebugFilter,
+  parseDebugFilter,
+  shouldShowDebugMessage,    // trailing comma
+} from './debugFilter.js'
+```
+
+## 2-space indentation
+
+The entire codebase uses 2 spaces:
+
+```typescript
+export function logForDebugging(
+  message: string,
+  { level }: { level: DebugLogLevel } = {
+    level: 'debug',
+  },
+): void {
+  if (LEVEL_ORDER[level] < LEVEL_ORDER[getMinDebugLogLevel()]) {
+    return
+  }
+  if (!shouldLogDebugMessage(message)) {
+    return
+  }
+  const output = `${new Date().toISOString()} [${level.toUpperCase()}] ${message.trim()}\n`
+  getDebugWriter().write(output)
+}
+```
+
+## Template literals for interpolation
+
+Always use template literals when embedding expressions:
+
+```typescript
+// correct
+const message = `Path does not exist: ${path}`
+const output = `${timestamp} [${level.toUpperCase()}] ${message.trim()}\n`
+const result = `Found ${numFiles} ${plural(numFiles, 'file')}`
+
+// wrong — string concatenation
+const message = 'Path does not exist: ' + path
+```
+
+## Numeric separators
+
+Use underscores for large numbers:
+
+```typescript
+maxResultSizeChars: 20_000
+const MAX_EDIT_FILE_SIZE = 1024 * 1024 * 1024
+const ASSISTANT_BLOCKING_BUDGET_MS = 15_000
+```
+
+## Destructuring
+
+### Function parameter destructuring
+
+```typescript
+async call(
+  {
+    pattern,
+    path,
+    glob,
+    output_mode = 'files_with_matches',
+    '-B': context_before,
+    '-A': context_after,
+    head_limit,
+    offset = 0,
+  },
+  { abortController, getAppState },
+) { ... }
+```
+
+### Renaming in destructuring
+
+```typescript
+const { '-B': context_before, '-A': context_after } = input
+const { numLines: _numLines, ...rest } = output
+```
+
+## Arrow function formatting
+
+### No braces for single expressions
+
+```typescript
+const byName = (a: Tool, b: Tool) => a.name.localeCompare(b.name)
+results.map(line => toRelativePath(line))
+tools.filter(tool => tool.isEnabled())
+```
+
+### Braces for multi-statement bodies
+
+```typescript
+results.map((_, i) => {
+  const r = stats[i]!
+  return [_, r.status === 'fulfilled' ? (r.value.mtimeMs ?? 0) : 0] as const
+})
+```
+
+## Object method shorthand
+
+```typescript
+const tool = {
+  isConcurrencySafe() { return true },
+  isReadOnly() { return true },
+  getPath({ path }): string { return path || getCwd() },
+  async description() { return getDescription() },
+  renderToolUseMessage,           // Reference to imported function
+  renderToolResultMessage,        // Reference to imported function
+}
+```
+
+## Spread for conditional properties
+
+```typescript
+const output = {
+  mode: 'content' as const,
+  numFiles: 0,
+  ...(appliedLimit !== undefined && { appliedLimit }),
+  ...(offset > 0 && { appliedOffset: offset }),
+}
+```
+
+## Return type annotations
+
+Always annotate return types for exported functions:
+
+```typescript
+export function toError(e: unknown): Error { ... }
+export function errorMessage(e: unknown): string { ... }
+export function getErrnoCode(e: unknown): string | undefined { ... }
+export function isAbortError(e: unknown): boolean { ... }
+export function isFsInaccessible(e: unknown): e is NodeJS.ErrnoException { ... }
+```
+
+---
+
+## Commenting style
+
+### Philosophy: explain _why_, not just _what_
+
+The codebase consistently favors comments that explain reasoning over comments that restate what the code does:
+
+```typescript
+// GOOD — explains why this alphabet was chosen
+// Case-insensitive-safe alphabet (digits + lowercase) for task IDs.
+// 36^8 ≈ 2.8 trillion combinations, sufficient to resist brute-force symlink attacks.
+const TASK_ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
+
+// GOOD — explains the non-obvious constraint
+// V8/Bun string length limit is ~2^30 characters (~1 billion). For typical
+// ASCII/Latin-1 files, 1 byte on disk = 1 character, so 1 GiB in stat bytes
+// ≈ 1 billion characters ≈ the runtime string limit.
+const MAX_EDIT_FILE_SIZE = 1024 * 1024 * 1024 // 1 GiB (stat bytes)
+
+// BAD — merely restates what the code does
+// Set max edit file size to 1 GiB
+const MAX_EDIT_FILE_SIZE = 1024 * 1024 * 1024
+```
+
+### JSDoc for public/exported APIs
+
+Use `/** ... */` JSDoc blocks for exported functions:
+
+```typescript
+/**
+ * Normalize an unknown value into an Error.
+ * Use at catch-site boundaries when you need an Error instance.
+ */
+export function toError(e: unknown): Error {
+  return e instanceof Error ? e : new Error(String(e))
+}
+
+/**
+ * Abort-responsive sleep. Resolves after `ms` milliseconds, or immediately
+ * when `signal` aborts (so backoff loops don't block shutdown).
+ *
+ * By default, abort resolves silently; the caller should check
+ * `signal.aborted` after the await. Pass `throwOnAbort: true` to have
+ * abort reject — useful when the sleep is deep inside a retry loop.
+ */
+export function sleep(
+  ms: number,
+  signal?: AbortSignal,
+  opts?: { throwOnAbort?: boolean; abortError?: () => Error; unref?: boolean },
+): Promise<void> { ... }
+```
+
+### `@internal` tag for test-only APIs
+
+```typescript
+/**
+ * Reset error log state for testing purposes only.
+ * @internal
+ */
+export function _resetErrorLogForTesting(): void { ... }
+```
+
+### PR and issue references
+
+Reference PRs and issues to provide historical context:
+
+```typescript
+// PR #19134 blanket-blocked all slash commands from bridge inbound because
+// `/model` from iOS was popping the local Ink picker.
+
+// Module-level so .bind captures only its explicit args, not the
+// writeFn closure's parent scope (Jarred, #22257).
+```
+
+### Silent catch comments
+
+When a catch block intentionally does nothing, **always** explain why:
+
+```typescript
+} catch {
+  // Silently fail if symlink creation fails
+}
+
+} catch {
+  // Directory already exists
+}
+
+} catch {
+  // pass
+}
+```
+
+### Lint suppression comments
+
+Always explain why a lint rule is being suppressed:
+
+```typescript
+// eslint-disable-next-line no-restricted-syntax -- not a sleep: REJECTS after ms (timeout guard)
+timer = setTimeout(rejectWithTimeout, ms, reject, message)
+
+// biome-ignore lint/suspicious/noConsole:: intentional crash output
+console.error('[HARD FAIL] logError called with:', err.stack || err.message)
+```
+
+### Comment type reference
+
+| Comment type | Format | When to use |
+|-------------|--------|------------|
+| Public API docs | `/** ... */` JSDoc | All exported functions, classes, types |
+| Property docs | `/** ... */` | Non-obvious type properties |
+| Implementation notes | `//` | Explaining why, business logic, non-obvious code |
+| Section headers | `// ── ... ──` | Long files, build scripts |
+| PR references | `// PR #NNNN ...` | Historical context for decisions |
+| Lint suppression | `// eslint-disable...` + reason | Every lint suppression |
+| Silent catch | `// pass` or `// Silently fail...` | Empty catch blocks |
+| TODO | `// TODO: ...` | Planned future work |

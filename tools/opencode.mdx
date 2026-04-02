@@ -1,0 +1,48 @@
+---
+title: "OpenCode"
+description: "Terminal-native AI coding assistant with a beautiful TUI, LSP integration, and multi-provider support."
+---
+
+**GitHub:** [opencode-ai/opencode](https://github.com/opencode-ai/opencode)
+
+OpenCode is a modern, terminal-native AI coding assistant built for developers who live in the command line. It provides a beautiful TUI (Terminal User Interface) built with Bubble Tea that makes interacting with AI feel natural and fast — without ever leaving your terminal.
+
+## What makes it special
+
+<AccordionGroup>
+  <Accordion title="Terminal-first design">
+    OpenCode is built from the ground up for the terminal. Its responsive, full-featured TUI feels like a first-class application rather than a hastily wrapped CLI. If the terminal is your primary environment, OpenCode fits naturally into your existing workflow.
+  </Accordion>
+  <Accordion title="LSP integration">
+    OpenCode connects to your Language Server Protocol, giving it deep understanding of your codebase — types, definitions, references, and diagnostics. This enables far more accurate and contextual assistance than tools that rely solely on raw file reads.
+  </Accordion>
+  <Accordion title="Multi-provider support">
+    Works with Anthropic, OpenAI, Google Gemini, AWS Bedrock, Azure OpenAI, Groq, OpenRouter, and any OpenAI-compatible provider. You can switch providers per session without reconfiguring your setup.
+  </Accordion>
+  <Accordion title="Session management">
+    OpenCode maintains conversation sessions across invocations. You can continue where you left off, revisit past conversations, and manage multiple parallel threads of work — essential for long-running or complex tasks.
+  </Accordion>
+  <Accordion title="Git-aware context">
+    OpenCode understands your git history and uses diffs, blame, and log information to enrich the context it sends to the model, resulting in suggestions that are aware of how the codebase has evolved.
+  </Accordion>
+  <Accordion title="Customizable tools">
+    OpenCode supports custom tools and plugins, allowing you to extend its capabilities to match your specific workflow and integrate with internal systems.
+  </Accordion>
+</AccordionGroup>
+
+## Best for
+
+<Tip>
+  Terminal-centric developers who want a fast, beautiful AI assistant that deeply integrates with their existing CLI workflow.
+</Tip>
+
+## Quick start
+
+```bash
+curl -fsSL https://opencode.ai/install | sh
+opencode
+```
+
+## License
+
+MIT

@@ -1,0 +1,251 @@
+---
+title: "Testing"
+description: "Reset helpers, NODE_ENV guards, test-only exports, deterministic sorting, and testing conventions"
+---
+
+Tests use [Vitest](https://vitest.dev/) (Jest-compatible API) and follow specific patterns for resettability, determinism, and isolation.
+
+Run tests with:
+
+```bash
+npm test
+# or
+npx vitest
+```
+
+## Reset helpers for module state
+
+Since the codebase uses module-level state extensively, every stateful module provides a `_reset*ForTesting()` function:
+
+```typescript
+/**
+ * Reset error log state for testing purposes only.
+ * @internal
+ */
+export function _resetErrorLogForTesting(): void {
+  errorLogSink = null
+  errorQueue.length = 0
+  inMemoryErrorLog = []
+}
+```
+
+### Naming convention
+
+- Prefix with `_` (indicates internal/private)
+- Include `ForTesting` suffix
+- Tag with `@internal` in JSDoc
+- Reset ALL module-level mutable state
+
+### Usage in tests
+
+```typescript
+import { _resetErrorLogForTesting } from '../src/utils/log.js'
+
+beforeEach(() => {
+  _resetErrorLogForTesting()
+})
+
+afterEach(() => {
+  _resetErrorLogForTesting()
+})
+```
+
+## `NODE_ENV` guards
+
+Production code uses `process.env.NODE_ENV === 'test'` to alter behavior in tests:
+
+### Suppressing side effects
+
+```typescript
+function shouldLogDebugMessage(message: string): boolean {
+  // Don't write debug logs during tests (noisy, filesystem side effects)
+  if (process.env.NODE_ENV === 'test' && !isDebugToStdErr()) {
+    return false
+  }
+  // ... normal logic
+}
+```
+
+### Deterministic sorting
+
+```typescript
+const sortedMatches = results
+  .map((_, i) => [_, stats[i]!] as const)
+  .sort((a, b) => {
+    if (process.env.NODE_ENV === 'test') {
+      // In tests, always sort by filename for deterministic results
+      return a[0].localeCompare(b[0])
+    }
+    // In production, sort by modification time
+    return b[1] - a[1]
+  })
+```
+
+### Test-only behavior
+
+```typescript
+// Disable error reporting in tests
+if (process.env.NODE_ENV === 'test') {
+  return
+}
+```
+
+## Test-only exports
+
+Some modules export values exclusively for testing:
+
+```typescript
+// Exported for testing purposes
+export const getDebugFilter = memoize((): DebugFilter | null => { ... })
+```
+
+The `src/tools/testing/` directory contains tool implementations only used in tests:
+
+```typescript
+// src/tools/testing/
+export const TestingPermissionTool = buildTool({
+  name: 'TestingPermission',
+  // ... simplified for testing
+})
+```
+
+## Deterministic output
+
+Tests must produce deterministic results:
+
+| Technique | Example |
+|-----------|---------|
+| Sort by name in tests | `a[0].localeCompare(b[0])` when `NODE_ENV === 'test'` |
+| Fixed timestamps | Use fixed dates in test fixtures instead of `Date.now()` |
+| Seeded random values | Use deterministic seeds when randomness is needed |
+
+## Mocking patterns
+
+### Clearing memoize caches
+
+```typescript
+beforeEach(() => {
+  isDebugMode.cache.clear?.()
+  getDebugFilter.cache.clear?.()
+})
+```
+
+### Mocking environment variables
+
+```typescript
+beforeEach(() => {
+  process.env.NODE_ENV = 'test'
+  process.env.USER_TYPE = 'ant'
+})
+
+afterEach(() => {
+  delete process.env.USER_TYPE
+})
+```
+
+<Tip>
+  Use `_resetForTesting()` helpers rather than mocking module internals. This is the preferred pattern in the codebase.
+</Tip>
+
+## Test naming
+
+Follow descriptive test names that explain the behavior:
+
+```typescript
+describe('toError', () => {
+  it('returns the same Error if given an Error', () => { ... })
+  it('wraps a string in a new Error', () => { ... })
+  it('converts undefined to Error("undefined")', () => { ... })
+})
+
+describe('isENOENT', () => {
+  it('returns true for ENOENT errors', () => { ... })
+  it('returns false for other errno codes', () => { ... })
+  it('returns false for non-Error values', () => { ... })
+})
+```
+
+## Async testing patterns
+
+### Testing abort signals
+
+```typescript
+it('handles abort signal', async () => {
+  const controller = new AbortController()
+  const promise = sleep(10000, controller.signal)
+  controller.abort()
+  await promise  // Should resolve immediately
+})
+```
+
+### Testing timeouts
+
+```typescript
+it('rejects after timeout', async () => {
+  const slowPromise = new Promise(() => {})  // Never resolves
+  await expect(
+    withTimeout(slowPromise, 100, 'Timed out')
+  ).rejects.toThrow('Timed out')
+})
+```
+
+## Integration testing patterns
+
+### Testing tools
+
+```typescript
+it('searches for pattern in files', async () => {
+  const result = await GrepTool.call(
+    { pattern: 'function', path: testDir },
+    mockContext,
+  )
+  expect(result.data.numFiles).toBeGreaterThan(0)
+})
+```
+
+### Testing commands
+
+```typescript
+it('compacts conversation', async () => {
+  const result = await call('', mockContext)
+  expect(result.type).toBe('compact')
+})
+```
+
+## Test file organization
+
+Tests mirror the source structure using `__tests__/` subdirectories:
+
+```
+src/
+├── utils/
+│   ├── errors.ts
+│   └── __tests__/
+│       └── errors.test.ts
+├── tools/
+│   ├── GrepTool/
+│   │   ├── GrepTool.ts
+│   │   └── __tests__/
+│   │       └── GrepTool.test.ts
+```
+
+Or in a top-level `test/` directory:
+
+```
+test/
+├── utils/
+│   └── errors.test.ts
+├── tools/
+│   └── GrepTool.test.ts
+```
+
+## Key guidelines
+
+1. Always reset module state in `beforeEach`/`afterEach`
+2. Use `NODE_ENV === 'test'` guards for non-deterministic behavior
+3. Sort deterministically in tests (by name, not by time)
+4. Don't test internal implementation — test public API behavior
+5. Mock at boundaries (filesystem, network) not at function level
+6. Clear memoize caches between tests to prevent state leakage
+7. Use descriptive test names that explain expected behavior
+8. Keep test files close to the code they test

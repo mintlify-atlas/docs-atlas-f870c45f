@@ -1,0 +1,73 @@
+---
+title: "Why open source matters"
+description: "The case for open-source AI coding tools over proprietary alternatives"
+---
+
+The world of software development is undergoing a fundamental transformation. AI-powered coding assistants have gone from novelty to necessity in an incredibly short time. Tools like GitHub Copilot, Cursor, and various proprietary CLI agents have demonstrated that AI can dramatically accelerate development workflows — from writing boilerplate to debugging complex systems to refactoring entire codebases.
+
+But here's the problem: **most of these tools are closed-source.**
+
+When an AI assistant has the ability to read your code, suggest changes, run commands, and interact with your filesystem, you need to be able to verify what it's actually doing. With proprietary tools, you can't. You're trusting a black box with your most sensitive intellectual property.
+
+Open-source AI coding tools solve this — and much more.
+
+## The five problems with proprietary tools
+
+<AccordionGroup>
+  <Accordion title="No transparency" icon="eye-slash">
+    With closed-source tools, you have no visibility into what data is being collected, how your code is being processed, or what happens to your proprietary business logic when it's sent to a remote server. You're trusting a vendor's privacy policy, not verifiable code.
+
+    Open-source tools let you audit exactly what data leaves your machine, how prompts are constructed, and what telemetry (if any) is collected. If you don't like something, you can change it.
+  </Accordion>
+  <Accordion title="Vendor lock-in" icon="lock">
+    Your entire workflow becomes dependent on a single company's pricing decisions, uptime, and continued existence. If the vendor raises prices, changes terms, gets acquired, or shuts down, you're stuck rebuilding your workflow from scratch.
+
+    Open-source tools give you portability. The code is yours to run, fork, and maintain — indefinitely, regardless of what any company decides to do.
+  </Accordion>
+  <Accordion title="No customization" icon="sliders">
+    With proprietary tools, you get what the vendor ships. You can't adapt the tool to your specific needs, integrate it with your internal systems, fix bugs that affect your team, or contribute improvements back to the project.
+
+    Open-source tools are infinitely customizable. You can modify system prompts, add new context providers, build integrations with internal APIs, and contribute fixes upstream for everyone to benefit from.
+  </Accordion>
+  <Accordion title="Privacy concerns" icon="shield">
+    For organizations working with sensitive code — healthcare, finance, defense, legal — sending code to third-party servers is often a non-starter. Regulatory requirements like HIPAA, SOC 2, and GDPR make it difficult or impossible to use cloud-based proprietary tools without significant legal risk.
+
+    Open-source tools can be self-hosted entirely on your own infrastructure. Your code never leaves your network. You control the data lifecycle from end to end.
+  </Accordion>
+  <Accordion title="Cost at scale" icon="circle-dollar-to-slot">
+    Per-seat pricing for AI tools can become astronomical for large teams, especially with heavy usage. A tool that seems affordable for a 5-person team can become a six-figure annual expense at 200 engineers.
+
+    Open-source tools let you choose your own LLM backend, run local models on your own hardware, and avoid per-seat fees entirely. At scale, self-hosting with GPU infrastructure is often significantly cheaper than per-seat SaaS pricing.
+  </Accordion>
+</AccordionGroup>
+
+## The open-source advantage
+
+Open-source AI coding tools give you full control over your data, your infrastructure, and your workflow. This isn't just an ideological position — it's a practical advantage that compounds over time.
+
+<CardGroup cols={2}>
+  <Card title="Self-host on your infrastructure" icon="server" href="/choosing/self-hosting">
+    Run models locally or on your own servers. Eliminate network latency, reduce costs, and keep code off third-party servers entirely.
+  </Card>
+  <Card title="Choose your own models" icon="brain" href="/choosing/comparison">
+    Mix and match LLM providers — Anthropic, OpenAI, Google, local Ollama models — without being locked into a single vendor's model lineup.
+  </Card>
+  <Card title="Audit and verify behavior" icon="magnifying-glass" href="/tools/overview">
+    Read the source code. Understand exactly how prompts are constructed, what data is sent, and how the agent makes decisions.
+  </Card>
+  <Card title="Contribute and customize" icon="code-pull-request" href="/tools/overview">
+    Fix bugs, add features, and share improvements back with the community. The tools get better because everyone benefits from each other's work.
+  </Card>
+</CardGroup>
+
+## The ecosystem has caught up
+
+There was a time when open-source AI coding tools were experimental projects that couldn't compete with polished proprietary products. That time has passed.
+
+The open-source ecosystem for AI coding tools has exploded in 2025–2026. Tools like [Cline](/tools/cline), [OpenHands](/tools/openhands), [Aider](/tools/aider), and [OpenCode](/tools/opencode) now rival — and in many cases surpass — their proprietary counterparts on real engineering benchmarks like [SWE-Bench](https://www.swebench.com/).
+
+What was once a trade-off between capability and control is no longer a trade-off at all.
+
+<Tip>
+  When an AI agent can execute code, run terminal commands, and modify your filesystem, transparency isn't just nice to have — it's a security requirement. Open-source is the only way to verify what an agent is actually doing.
+</Tip>

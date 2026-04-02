@@ -1,0 +1,73 @@
+---
+title: "Installing the skill"
+description: "Add the Claude Code development skill to your sessions in two steps"
+---
+
+The Claude Code development skill lives in the `clear-code` repository. Install it once and Claude will automatically apply the codebase conventions in every session where you work on Claude Code source.
+
+## Prerequisites
+
+You need [Claude Code](https://claude.ai/code) installed and the `claude` CLI available in your PATH.
+
+## Method 1: Install via `claude skill add`
+
+This is the recommended approach. It registers the skill globally so it is available in all sessions.
+
+<Steps>
+  <Step title="Clone the clear-code repository">
+    ```bash
+    git clone https://github.com/chatgptprojects/clear-code.git
+    cd clear-code
+    ```
+  </Step>
+  <Step title="Add the skill">
+    Run this from the repository root:
+
+    ```bash
+    claude skill add ./claude-code-skills
+    ```
+
+    Claude Code will register the skill as `claude-code-dev` and make it available in all sessions.
+  </Step>
+  <Step title="Verify installation">
+    Start a session and reference the skill to confirm it loaded:
+
+    ```bash
+    claude
+    /skill:claude-code-dev
+    ```
+  </Step>
+</Steps>
+
+## Method 2: Reference in `CLAUDE.md`
+
+Use this approach when you want the skill to load automatically whenever Claude works in a specific project directory.
+
+<Steps>
+  <Step title="Clone the clear-code repository">
+    ```bash
+    git clone https://github.com/chatgptprojects/clear-code.git
+    ```
+  </Step>
+  <Step title="Add the skill reference to your CLAUDE.md">
+    In the `CLAUDE.md` at the root of your Claude Code project (or your home directory's `CLAUDE.md`):
+
+    ```markdown
+    /skill:claude-code-dev
+    ```
+
+    Claude Code will load the skill automatically at the start of each session in that directory.
+  </Step>
+</Steps>
+
+## When to use this skill
+
+<Tip>
+  Invoke this skill any time you are:
+  - Adding a new tool, command, utility, or type to the Claude Code codebase
+  - Fixing a bug in the Claude Code source
+  - Reviewing a PR that touches Claude Code internals
+  - Trying to understand how a particular area of the codebase is structured
+</Tip>
+
+Once active, Claude will consult the appropriate deep-dive guide before making changes — ensuring every contribution matches the existing style exactly.

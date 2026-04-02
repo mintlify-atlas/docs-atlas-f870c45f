@@ -1,0 +1,48 @@
+---
+title: "Aider"
+description: "Battle-tested terminal AI pair programmer with automatic git commits, repo-wide tree-sitter mapping, and voice coding."
+---
+
+**GitHub:** [paul-gauthier/aider](https://github.com/paul-gauthier/aider)
+
+Aider is the original AI pair programmer for the terminal. Created by Paul Gauthier, Aider has been setting the standard for CLI-based AI coding assistants since early 2023. It is battle-tested, exceptionally well-documented, and has one of the most thoughtful designs in the space — built around the premise that AI-generated changes should integrate cleanly into your existing git workflow.
+
+## What makes it special
+
+<AccordionGroup>
+  <Accordion title="Automatic git commits">
+    Aider automatically commits every change it makes with a meaningful commit message. You always have a clean, auditable git history, and you can review, revert, or cherry-pick any AI-generated change with standard git tooling. This seemingly simple feature is transformative in practice.
+  </Accordion>
+  <Accordion title="Multi-file editing">
+    Aider excels at making coordinated changes across multiple files simultaneously. It understands module boundaries, updates imports automatically, and maintains consistency across the codebase — not just within a single file.
+  </Accordion>
+  <Accordion title="Repository mapping with tree-sitter">
+    Aider builds a structural map of your entire repository using tree-sitter, understanding classes, functions, methods, and imports. This lets it provide contextually relevant suggestions without you having to manually specify which files to include in context.
+  </Accordion>
+  <Accordion title="Benchmark leader">
+    Aider consistently performs at the top of AI coding benchmarks. Paul publishes detailed, transparent benchmark results on the Aider leaderboard comparing different LLMs on real coding tasks — a level of rigor rare in the ecosystem.
+  </Accordion>
+  <Accordion title="Voice coding">
+    Aider supports voice input, letting you describe changes verbally. This is useful for brainstorming, describing complex refactors, or when you want to keep your hands free while staying in flow.
+  </Accordion>
+  <Accordion title="Linting and testing integration">
+    After making changes, Aider can automatically lint your code and run your test suite. If tests fail, it can attempt to fix the issues automatically — completing the write-test-fix loop without manual intervention.
+  </Accordion>
+</AccordionGroup>
+
+## Best for
+
+<Tip>
+  Developers who want a rock-solid, well-tested terminal AI assistant with exceptional git integration and multi-file editing capabilities.
+</Tip>
+
+## Quick start
+
+```bash
+pip install aider-chat
+aider
+```
+
+## License
+
+Apache 2.0

@@ -1,0 +1,368 @@
+---
+title: "TypeScript patterns"
+description: "Branded types, discriminated unions, as const, satisfies, Zod schemas, and generics used throughout the Claude Code codebase"
+---
+
+## Branded types for ID safety
+
+The codebase uses branded types (also called opaque or nominal types) to prevent accidentally mixing string IDs at compile time:
+
+```typescript
+// src/types/ids.ts
+
+/**
+ * A session ID uniquely identifies a Claude Code session.
+ * Returned by getSessionId().
+ */
+export type SessionId = string & { readonly __brand: 'SessionId' }
+
+/**
+ * An agent ID uniquely identifies a subagent within a session.
+ * Returned by createAgentId().
+ */
+export type AgentId = string & { readonly __brand: 'AgentId' }
+```
+
+Provide explicit casting functions with JSDoc guidance:
+
+```typescript
+/**
+ * Cast a raw string to SessionId.
+ * Use sparingly - prefer getSessionId() when possible.
+ */
+export function asSessionId(id: string): SessionId {
+  return id as SessionId
+}
+
+/**
+ * Validate and brand a string as AgentId.
+ * Returns null if the string doesn't match.
+ */
+const AGENT_ID_PATTERN = /^a(?:.+-)?[0-9a-f]{16}$/
+
+export function toAgentId(s: string): AgentId | null {
+  return AGENT_ID_PATTERN.test(s) ? (s as AgentId) : null
+}
+```
+
+Branded types prevent passing a session ID where an agent ID is expected:
+
+```typescript
+doSomething(sid, aid)     // OK
+doSomething(aid, sid)     // Compile error! Types are incompatible
+doSomething('raw', 'raw') // Compile error! Plain strings don't match
+```
+
+## Discriminated unions
+
+Use string literal unions (not TypeScript `enum`) for all status, mode, and behavior types:
+
+```typescript
+export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed' | 'killed'
+export type PermissionBehavior = 'allow' | 'deny' | 'ask'
+export type DebugLogLevel = 'verbose' | 'debug' | 'info' | 'warn' | 'error'
+export type AxiosErrorKind = 'auth' | 'timeout' | 'network' | 'http' | 'other'
+```
+
+For complex unions, use a `type` field as a discriminator:
+
+```typescript
+export type LocalCommandResult =
+  | { type: 'text'; value: string }
+  | {
+      type: 'compact'
+      compactionResult: CompactionResult
+      displayText?: string
+    }
+  | { type: 'skip' }
+
+// TypeScript narrows the type in each branch
+switch (result.type) {
+  case 'text':
+    console.log(result.value)           // TypeScript knows `value` exists
+    break
+  case 'compact':
+    console.log(result.compactionResult) // TypeScript knows `compactionResult` exists
+    break
+}
+```
+
+The `Command` type intersects a base with a variant union:
+
+```typescript
+export type Command = CommandBase &
+  (PromptCommand | LocalCommand | LocalJSXCommand)
+
+type PromptCommand = { type: 'prompt'; ... }
+type LocalCommand  = { type: 'local'; ... }
+type LocalJSXCommand = { type: 'local-jsx'; ... }
+```
+
+## `as const` and derived types
+
+Define literal arrays with `as const` and derive types from them:
+
+```typescript
+// Define the array of valid values
+export const EXTERNAL_PERMISSION_MODES = [
+  'acceptEdits',
+  'bypassPermissions',
+  'default',
+  'dontAsk',
+  'plan',
+] as const
+
+// Derive the union type from the array — no duplication
+export type ExternalPermissionMode = (typeof EXTERNAL_PERMISSION_MODES)[number]
+// Equivalent to: 'acceptEdits' | 'bypassPermissions' | 'default' | 'dontAsk' | 'plan'
+```
+
+Use `as const` on inline literals to narrow types:
+
+```typescript
+return [_, r.status === 'fulfilled' ? (r.value.mtimeMs ?? 0) : 0] as const
+// Type: readonly [string, number]
+
+{ mode: 'content' as const, numFiles: 0 }
+// Narrows 'content' to the literal type instead of string
+```
+
+## `satisfies` keyword
+
+Use `satisfies` to type-check values without widening the inferred type:
+
+```typescript
+// Command registration — satisfies checks the shape without widening to Command
+const help = {
+  type: 'local-jsx',
+  name: 'help',
+  description: 'Show help and available commands',
+  load: () => import('./help.js'),
+} satisfies Command
+
+export default help
+```
+
+Used on tool definitions:
+
+```typescript
+export const GrepTool = buildTool({
+  name: GREP_TOOL_NAME,
+  searchHint: 'search file contents with regex (ripgrep)',
+  maxResultSizeChars: 20_000,
+  strict: true,
+  // ... all tool methods
+} satisfies ToolDef<InputSchema, Output>)
+```
+
+And with `as const` for combined type safety:
+
+```typescript
+export const INTERNAL_PERMISSION_MODES = [
+  ...EXTERNAL_PERMISSION_MODES,
+  ...(feature('TRANSCRIPT_CLASSIFIER') ? (['auto'] as const) : ([] as const)),
+] as const satisfies readonly PermissionMode[]
+```
+
+## Generics
+
+### Generic types with constraints
+
+```typescript
+// Tool type is generic over input schema, output, and progress
+export type Tool<
+  Input extends AnyObject = AnyObject,
+  Output = unknown,
+  P = unknown,
+> = { ... }
+
+// buildTool is a factory that accepts a ToolDef and returns a Tool
+export function buildTool<I extends ZodSchema, O>(
+  def: ToolDef<I, O>,
+): Tool<z.infer<I>, O> { ... }
+```
+
+### Generic utility functions
+
+```typescript
+function applyHeadLimit<T>(
+  items: T[],
+  limit: number | undefined,
+  offset: number = 0,
+): { items: T[]; appliedLimit: number | undefined } { ... }
+
+export function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  message: string,
+): Promise<T> { ... }
+```
+
+## `DeepImmutable<>` utility type
+
+Use for context objects that should never be mutated:
+
+```typescript
+export type ToolPermissionContext = DeepImmutable<{
+  mode: PermissionMode
+  additionalWorkingDirectories: Map<string, AdditionalWorkingDirectory>
+  toolPermissionRulesBySource: ToolPermissionRulesBySource
+}>
+```
+
+## Zod schema patterns
+
+### `lazySchema()` for deferred evaluation
+
+All tool schemas use `lazySchema()` to defer Zod schema creation until first access:
+
+```typescript
+import { lazySchema } from '../../utils/lazySchema.js'
+import { z } from 'zod/v4'
+
+const inputSchema = lazySchema(() =>
+  z.strictObject({
+    pattern: z.string().describe('The regex pattern to search for'),
+    path: z.string().optional().describe('File or directory to search in'),
+    glob: z.string().optional().describe('Glob pattern to filter files'),
+  }),
+)
+
+// Derive the schema type
+type InputSchema = ReturnType<typeof inputSchema>
+
+// Derive the parsed value type
+type Input = z.infer<InputSchema>
+// or for schemas with preprocessing:
+type Input = z.output<InputSchema>
+```
+
+### `z.strictObject()` vs `z.object()`
+
+Tool input schemas use `z.strictObject()` to reject unknown keys (preventing the model from hallucinating extra fields):
+
+```typescript
+// Tool inputs — strict
+const inputSchema = lazySchema(() =>
+  z.strictObject({
+    file_path: z.string().describe('The absolute path to the file'),
+    old_string: z.string().describe('The text to replace'),
+    new_string: z.string().describe('The replacement text'),
+  }),
+)
+
+// Non-tool schemas — regular object (more lenient)
+const hookResponseSchema = z.object({
+  continue: z.boolean().optional(),
+  stopReason: z.string().optional(),
+})
+```
+
+### Semantic type wrappers
+
+For model-facing parameters that might arrive as strings:
+
+```typescript
+import { semanticBoolean } from '../../utils/semanticBoolean.js'
+import { semanticNumber } from '../../utils/semanticNumber.js'
+
+// Accepts: true, false, "true", "false", 1, 0, "yes", "no"
+replace_all: semanticBoolean(
+  z.boolean().default(false).optional(),
+).describe('Replace all occurrences'),
+
+// Accepts: 5, "5", 5.0
+'-B': semanticNumber(z.number().optional()).describe('Lines before match'),
+```
+
+## Type guards
+
+```typescript
+export function isAbortError(e: unknown): boolean {
+  return (
+    e instanceof AbortError ||
+    e instanceof APIUserAbortError ||
+    (e instanceof Error && e.name === 'AbortError')
+  )
+}
+
+export function isFsInaccessible(e: unknown): e is NodeJS.ErrnoException {
+  const code = getErrnoCode(e)
+  return code === 'ENOENT' || code === 'EACCES' || code === 'EPERM' || ...
+}
+
+export function isHookEvent(value: string): value is HookEvent {
+  return HOOK_EVENTS.includes(value as HookEvent)
+}
+```
+
+Use the `in` operator for narrowing:
+
+```typescript
+if ('isAxiosError' in e && e.isAxiosError) {
+  // e is narrowed to have isAxiosError property
+}
+```
+
+## Constructor parameter properties
+
+Use `public readonly` in constructor parameters:
+
+```typescript
+export class ShellError extends Error {
+  constructor(
+    public readonly stdout: string,
+    public readonly stderr: string,
+    public readonly code: number,
+    public readonly interrupted: boolean,
+  ) {
+    super('Shell command failed')
+    this.name = 'ShellError'
+  }
+}
+```
+
+## Object spread for conditional properties
+
+```typescript
+const output = {
+  mode: 'content' as const,
+  numFiles: 0,
+  filenames: [],
+  content: finalLines.join('\n'),
+  // Only include appliedLimit if it was actually applied
+  ...(appliedLimit !== undefined && { appliedLimit }),
+  // Only include appliedOffset if non-zero
+  ...(offset > 0 && { appliedOffset: offset }),
+}
+```
+
+## `never` for exhaustiveness checking
+
+```typescript
+function getPrefix(type: TaskType): string {
+  switch (type) {
+    case 'background': return 'b'
+    case 'foreground': return 'f'
+    default:
+      const _exhaustive: never = type
+      return 'x'
+  }
+}
+```
+
+## Utility type patterns
+
+```typescript
+// Omit for derived types
+export type EditInput = Omit<FileEditInput, 'file_path'>
+
+// ReturnType for schema types
+type InputSchema = ReturnType<typeof inputSchema>
+type OutputSchema = ReturnType<typeof outputSchema>
+
+// Record types
+const LEVEL_ORDER: Record<DebugLogLevel, number> = {
+  verbose: 0, debug: 1, info: 2, warn: 3, error: 4,
+}
+```

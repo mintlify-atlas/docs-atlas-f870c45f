@@ -1,0 +1,85 @@
+---
+title: "The rise of agentic coding"
+description: "How AI coding tools evolved from autocomplete to autonomous agents"
+---
+
+We're witnessing a fundamental shift in how developers interact with AI. What started as a smarter autocomplete has evolved into AI systems that can autonomously plan, write, execute, test, and ship code. Understanding this evolution helps you appreciate where the tools are today — and why agentic, open-source tools represent such a significant leap forward.
+
+## Three waves of AI coding tools
+
+<Steps>
+  <Step title="Wave 1: Code completion (2022–2023)">
+    The first wave was dominated by **code completion** — tools like GitHub Copilot that suggest the next line or block of code as you type.
+
+    These tools worked by predicting what code you were about to write based on the surrounding context. They were useful for reducing keystrokes and surfacing common patterns, but they were fundamentally passive. The developer remained the sole decision-maker; the AI just filled in blanks.
+
+    The interaction model was simple: you type, the AI suggests, you accept or reject. No memory. No planning. No execution.
+  </Step>
+  <Step title="Wave 2: Chat assistants (2024–2025)">
+    The second wave brought **chat-based assistants** — tools like ChatGPT, Claude, and Cursor's chat interface that let you have back-and-forth conversations about your code.
+
+    This was a meaningful improvement. You could now describe a problem in natural language, ask for explanations, request refactors, and get code that addressed higher-level goals. The AI started to feel more like a collaborator than an autocomplete engine.
+
+    But the interaction was still largely manual. You had to copy code from the chat, paste it into your editor, run it yourself, interpret the results, and feed them back to the AI. The feedback loop was slow, and the AI had no persistent memory of your project between sessions.
+  </Step>
+  <Step title="Wave 3: Agentic coding (2025–2026)">
+    The third wave — which we're in now — is **agentic coding**. These are AI systems that don't just suggest or chat. They **act**.
+
+    An agentic coding tool can take a goal ("fix the flaky test in the auth module"), decompose it into a plan, execute that plan across multiple steps, observe the results, and iterate — all without requiring you to manually copy, paste, run, or relay information between tools.
+
+    This is a qualitative shift, not just a quantitative improvement. The developer moves from doing the work with AI assistance to directing AI that does the work.
+  </Step>
+</Steps>
+
+## What agentic tools can do
+
+Modern agentic coding tools combine a set of capabilities that were previously only possible with significant manual coordination:
+
+<CardGroup cols={2}>
+  <Card title="Read and understand codebases" icon="book-open-reader">
+    Agents can traverse your entire project structure, read files, parse imports, and build a semantic understanding of how your codebase is organized — not just the file you have open.
+  </Card>
+  <Card title="Plan multi-step approaches" icon="list-check">
+    Given a complex goal, agents decompose it into ordered steps, reason about dependencies, and decide what needs to happen before what. They can handle problems that require coordinating changes across many files.
+  </Card>
+  <Card title="Write across multiple files" icon="files">
+    Agentic tools can create new files, edit existing ones, update imports, rename symbols, and maintain consistency across module boundaries — all in a single coordinated operation.
+  </Card>
+  <Card title="Execute terminal commands" icon="terminal">
+    Agents can run shell commands, install dependencies, run build tools, and interact with your development environment — not just generate code that you then run yourself.
+  </Card>
+  <Card title="Run tests and iterate" icon="rotate">
+    After making changes, agents can run your test suite, observe failures, diagnose the cause, and attempt fixes — repeating the loop until tests pass or the problem is escalated to you.
+  </Card>
+  <Card title="Browse the web" icon="globe">
+    When an agent encounters an unfamiliar API, a new library, or a subtle bug, it can fetch documentation, search for examples, and pull in the context it needs — without you having to copy-paste from a browser.
+  </Card>
+  <Card title="Interact with APIs and services" icon="plug">
+    Via the Model Context Protocol (MCP) and built-in integrations, agents can connect to databases, external APIs, issue trackers, and other services as part of their workflows.
+  </Card>
+  <Card title="Manage git workflows" icon="code-branch">
+    Agents can create branches, commit changes with meaningful messages, review diffs, and in some cases create pull requests — maintaining a clean git history throughout their work.
+  </Card>
+</CardGroup>
+
+## Why open source leads here
+
+The agentic paradigm creates a new and important concern: **trust**.
+
+When an AI agent has the ability to execute code, run commands, and modify your filesystem, you need to be able to verify what it's doing. You need to understand its decision-making process. You need to be confident that it's not sending sensitive data to unexpected places or making changes outside its intended scope.
+
+Open-source tools are the only way to provide that confidence. The community leaders in agentic coding — [Cline](/tools/cline), [OpenHands](/tools/openhands), [Aider](/tools/aider), [Goose](/tools/goose) — are all open source. You can read their code, audit their behavior, and verify their data handling. With proprietary agentic tools, you're trusting a black box with elevated system access.
+
+<Info>
+  The human-in-the-loop model, used by tools like Cline, is a good example of how the open-source community is thinking carefully about agentic trust. Every action the agent wants to take is surfaced for your approval before it executes. You maintain full control, with AI doing the heavy lifting.
+</Info>
+
+## Where things are heading
+
+The tools available today — read, plan, write, execute, test, browse, commit — represent the early stage of the agentic paradigm. The trajectory points toward agents that can handle entire feature requests end-to-end, manage long-running multi-day tasks, and collaborate with other agents on larger projects.
+
+The open-source community is not just keeping pace with this evolution — it's driving it. Tools like [OpenHands](/tools/openhands) consistently rank at the top of [SWE-Bench](https://www.swebench.com/), the standard benchmark for AI software engineering on real GitHub issues. The best agentic coding tools in the world are open source, and they're getting better every week.
+
+<Note>
+  Follow [@paidev on X](https://x.com/paidev) and join the [Clear-Code Discord](https://discord.com/invite/DsRcA3GwPy) to stay current as this space continues to move fast.
+</Note>

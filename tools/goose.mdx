@@ -1,0 +1,45 @@
+---
+title: "Goose"
+description: "Block-backed terminal AI coding agent with extensible toolkits, MCP support, and persistent session management."
+---
+
+**GitHub:** [block/goose](https://github.com/block/goose)
+
+Goose is an open-source AI coding agent developed and maintained by Block (formerly Square). It is a semi-autonomous developer agent capable of writing code, managing infrastructure, interacting with external services, and handling complex multi-step engineering tasks — all from the terminal.
+
+## What makes it special
+
+<AccordionGroup>
+  <Accordion title="Backed by Block">
+    Goose is developed by Block, one of the largest fintech companies in the world. This means serious engineering resources, long-term maintenance commitment, and a production-grade standard of reliability — rare properties for open-source agents.
+  </Accordion>
+  <Accordion title="Extensible toolkit architecture">
+    Goose has a modular toolkit system that makes it straightforward to add new capabilities. It can interact with GitHub, Jira, Slack, databases, and virtually any API through custom or community-built toolkit extensions.
+  </Accordion>
+  <Accordion title="Session management">
+    Goose maintains conversation sessions and can resume work across multiple interactions. This makes it practical for complex, multi-day tasks where context continuity matters.
+  </Accordion>
+  <Accordion title="MCP support">
+    Goose supports the Model Context Protocol, allowing it to connect to the growing ecosystem of MCP-compatible tools and data sources without custom integration work.
+  </Accordion>
+  <Accordion title="Multi-provider support">
+    Works with multiple LLM providers, giving you flexibility to choose your AI backend and avoid dependency on any single provider.
+  </Accordion>
+</AccordionGroup>
+
+## Best for
+
+<Tip>
+  Developers and teams looking for a well-backed, extensible AI agent with strong tooling integration and long-term maintenance guarantees.
+</Tip>
+
+## Quick start
+
+```bash
+pipx install goose-ai
+goose session start
+```
+
+## License
+
+Apache 2.0

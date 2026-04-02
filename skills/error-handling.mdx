@@ -1,0 +1,367 @@
+---
+title: "Error handling"
+description: "Custom error classes, utility functions, graceful degradation, catch patterns, and function patterns"
+---
+
+Error handling is taken seriously in Claude Code. The codebase has a rich set of custom error classes, utility functions, and conventions to ensure robustness without crashes.
+
+## Core principle: never crash on non-critical failures
+
+The application must remain responsive even when individual operations fail:
+- Catch errors at boundaries and provide fallbacks
+- Log errors for debugging without propagating to the user
+- Use graceful degradation instead of throwing
+
+## Custom error classes
+
+All custom errors extend `Error` and set `this.name`:
+
+```typescript
+export class ClaudeError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = this.constructor.name
+  }
+}
+
+export class AbortError extends Error {
+  constructor(message?: string) {
+    super(message)
+    this.name = 'AbortError'
+  }
+}
+```
+
+### Data-carrying errors
+
+Use `public readonly` constructor parameters to attach metadata:
+
+```typescript
+export class ShellError extends Error {
+  constructor(
+    public readonly stdout: string,
+    public readonly stderr: string,
+    public readonly code: number,
+    public readonly interrupted: boolean,
+  ) {
+    super('Shell command failed')
+    this.name = 'ShellError'
+  }
+}
+
+export class ConfigParseError extends Error {
+  filePath: string
+  defaultConfig: unknown
+
+  constructor(message: string, filePath: string, defaultConfig: unknown) {
+    super(message)
+    this.name = 'ConfigParseError'
+    this.filePath = filePath
+    this.defaultConfig = defaultConfig
+  }
+}
+```
+
+### Telemetry-safe errors
+
+The long class name forces the developer to verify no sensitive data is included:
+
+```typescript
+export class TelemetrySafeError_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS extends Error {
+  readonly telemetryMessage: string
+
+  constructor(message: string, telemetryMessage?: string) {
+    super(message)
+    this.name = 'TelemetrySafeError'
+    this.telemetryMessage = telemetryMessage ?? message
+  }
+}
+```
+
+## Error utility functions
+
+Always use these from `src/utils/errors.ts` instead of raw casts.
+
+### `toError(e: unknown): Error`
+
+Normalize a caught value into an `Error`. Use at every catch boundary:
+
+```typescript
+try {
+  await riskyOperation()
+} catch (err) {
+  logError(toError(err))  // Always an Error, even if err was a string
+}
+```
+
+### `errorMessage(e: unknown): string`
+
+Extract a message string when you don't need the full Error:
+
+```typescript
+try {
+  await riskyOperation()
+} catch (err) {
+  displayToUser(`Operation failed: ${errorMessage(err)}`)
+}
+```
+
+### `getErrnoCode(e: unknown): string | undefined`
+
+Extract errno codes without unsafe casts:
+
+```typescript
+// correct — type-safe
+const code = getErrnoCode(e)
+if (code === 'ENOENT') { ... }
+
+// wrong — unsafe cast
+if ((e as NodeJS.ErrnoException).code === 'ENOENT') { ... }
+```
+
+### `isENOENT(e: unknown): boolean`
+
+```typescript
+try {
+  await fs.stat(absolutePath)
+} catch (e: unknown) {
+  if (isENOENT(e)) {
+    return { result: false, message: `Path does not exist: ${path}` }
+  }
+  throw e  // Re-throw unexpected errors
+}
+```
+
+### `isFsInaccessible(e: unknown): e is NodeJS.ErrnoException`
+
+Covers ENOENT, EACCES, EPERM, ENOTDIR, ELOOP:
+
+```typescript
+try {
+  const content = await readFile(path, 'utf8')
+} catch (e) {
+  if (isFsInaccessible(e)) {
+    return []  // Graceful fallback
+  }
+  throw e
+}
+```
+
+### `isAbortError(e: unknown): boolean`
+
+Check for any flavor of abort error (custom, DOMException, SDK):
+
+```typescript
+try {
+  await longRunningOperation(signal)
+} catch (e) {
+  if (isAbortError(e)) {
+    return  // User cancelled — not an error
+  }
+  throw e
+}
+```
+
+### `shortErrorStack(e: unknown, maxFrames = 5): string`
+
+Extract message + top N stack frames. Used when error flows to the model as a tool result:
+
+```typescript
+const shortStack = shortErrorStack(error, 5)
+return { type: 'tool_result', content: shortStack }
+```
+
+## Catch block patterns
+
+### Pattern 1: Catch, log, and continue
+
+The most common pattern:
+
+```typescript
+try {
+  const result = await expensiveOperation()
+  return result
+} catch (err) {
+  logError(toError(err))
+  return defaultValue
+}
+```
+
+### Pattern 2: Per-promise catch with `Promise.all()`
+
+When running parallel operations, catch individually so one failure doesn't break all:
+
+```typescript
+const [skillDirCommands, pluginSkills] = await Promise.all([
+  getSkillDirCommands(cwd).catch(err => {
+    logError(toError(err))
+    return []
+  }),
+  getPluginSkills().catch(err => {
+    logError(toError(err))
+    return []
+  }),
+])
+```
+
+### Pattern 3: Catch specific errors, re-throw others
+
+```typescript
+try {
+  await fs.stat(absolutePath)
+} catch (e: unknown) {
+  if (isENOENT(e)) {
+    return { result: false, message: `Path does not exist: ${path}` }
+  }
+  throw e
+}
+```
+
+### Pattern 4: Silent catch for expected failures
+
+```typescript
+try {
+  getFsImplementation().mkdirSync(dir)
+} catch {
+  // Directory already exists
+}
+
+try {
+  await symlink(debugLogPath, latestSymlinkPath)
+} catch {
+  // Silently fail if symlink creation fails
+}
+```
+
+### Pattern 5: `Promise.allSettled()` for batch operations
+
+```typescript
+// Use allSettled so a single ENOENT does not reject the whole batch
+const stats = await Promise.allSettled(
+  results.map(_ => getFsImplementation().stat(_)),
+)
+const sortedMatches = results.map((_, i) => {
+  const r = stats[i]!
+  return [_, r.status === 'fulfilled' ? (r.value.mtimeMs ?? 0) : 0] as const
+})
+```
+
+---
+
+## Function patterns
+
+### Guard clauses / early return
+
+Return early to avoid deep nesting:
+
+```typescript
+export function logError(error: unknown): void {
+  const err = toError(error)
+
+  // Guard: hard fail mode
+  if (feature('HARD_FAIL') && isHardFailMode()) {
+    console.error('[HARD FAIL]', err.stack || err.message)
+    process.exit(1)
+  }
+
+  // Guard: disabled reporting
+  if (
+    isEnvTruthy(process.env.CLAUDE_CODE_USE_BEDROCK) ||
+    isEnvTruthy(process.env.DISABLE_ERROR_REPORTING)
+  ) {
+    return
+  }
+
+  // Main logic (only reached if all guards pass)
+  addToInMemoryErrorLog({ error: err.stack || err.message, timestamp: ... })
+}
+```
+
+### `memoize()` pattern
+
+Use lodash `memoize` for expensive one-time computations:
+
+```typescript
+import memoize from 'lodash-es/memoize.js'
+
+export const isDebugMode = memoize((): boolean => {
+  return (
+    runtimeDebugEnabled ||
+    isEnvTruthy(process.env.DEBUG) ||
+    process.argv.includes('--debug')
+  )
+})
+```
+
+Clear the cache when underlying state changes:
+
+```typescript
+export function enableDebugLogging(): boolean {
+  runtimeDebugEnabled = true
+  isDebugMode.cache.clear?.()  // Clear so next call re-evaluates
+  return wasActive
+}
+```
+
+### `void` for fire-and-forget promises
+
+Explicitly mark intentionally unhandled promises:
+
+```typescript
+void addToPromptHistory(command)
+void flushPromptHistory(retries + 1)
+void updateLatestDebugLogSymlink()
+```
+
+### Async generators for streaming data
+
+```typescript
+export async function* getHistory(): AsyncGenerator<HistoryEntry> {
+  for await (const entry of makeLogEntryReader()) {
+    if (!entry || typeof entry.project !== 'string') continue
+    yield await logEntryToHistoryEntry(entry)
+  }
+}
+
+// Consuming
+for await (const entry of getHistory()) {
+  processEntry(entry)
+}
+```
+
+### Defensive defaults
+
+```typescript
+// Nullish coalescing
+const modelUsage = getUsageForModel(model) ?? {
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadInputTokens: 0,
+}
+
+// Default parameter values
+export function shortErrorStack(e: unknown, maxFrames = 5): string { ... }
+
+// Fallback arrays
+const commands = getCommands() || []
+const results = await search().catch(() => [])
+```
+
+### `Promise.race()` for timeouts
+
+```typescript
+export function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  message: string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(rejectWithTimeout, ms, reject, message)
+    if (typeof timer === 'object') timer.unref?.()
+  })
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer)
+  })
+}
+```

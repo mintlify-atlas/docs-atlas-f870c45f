@@ -1,0 +1,52 @@
+---
+title: "Continue"
+description: "Open-source GitHub Copilot replacement for VS Code and JetBrains with tab autocomplete, context providers, and local-first support."
+---
+
+**GitHub:** [continuedev/continue](https://github.com/continuedev/continue)
+
+Continue is the leading open-source AI code assistant for IDEs. Designed as a direct open-source alternative to GitHub Copilot, it delivers code completion, chat, and inline editing capabilities inside VS Code and JetBrains — with full control over which models you use and complete transparency into how it works.
+
+## What makes it special
+
+<AccordionGroup>
+  <Accordion title="IDE-native experience">
+    Continue integrates deeply with VS Code and JetBrains, providing inline tab autocomplete, a chat sidebar, and inline editing commands. The experience mirrors what you expect from proprietary tools, with none of the vendor lock-in.
+  </Accordion>
+  <Accordion title="Tab autocomplete with model mixing">
+    Continue offers fast, context-aware tab autocomplete. You can use a small, fast local model (Qwen, DeepSeek, StarCoder) for autocomplete and a larger cloud model for chat — mixing models to independently optimize speed and quality.
+  </Accordion>
+  <Accordion title="Context providers">
+    Continue has a rich plugin system for context providers that pull information from your codebase, documentation, databases, Jira tickets, web search results, and more. Context providers let you precisely control what the model sees.
+  </Accordion>
+  <Accordion title="Fully customizable via config file">
+    Continue is configured through a `.continue/config.json` file that gives you fine-grained control over models, context providers, slash commands, and UI behavior. Configuration lives in your repo and can be version-controlled alongside your code.
+  </Accordion>
+  <Accordion title="Local-first option">
+    Continue works fully with local models via Ollama, LM Studio, or llama.cpp. You can run a completely private, offline AI coding assistant with zero data leaving your machine.
+  </Accordion>
+  <Accordion title="Enterprise features">
+    Continue offers a paid enterprise tier with admin dashboards, usage analytics, and centralized configuration management. The core product remains 100% open source.
+  </Accordion>
+</AccordionGroup>
+
+## Best for
+
+<Tip>
+  Developers and teams looking for an open-source GitHub Copilot replacement with deep IDE integration and full flexibility over models and context.
+</Tip>
+
+## Quick start
+
+Install Continue from the VS Code Marketplace:
+
+1. Open VS Code
+2. Open the Extensions panel (`Ctrl+Shift+X` / `Cmd+Shift+X`)
+3. Search for **Continue**
+4. Click **Install**
+
+After installation, open the Continue sidebar and configure your preferred model provider. For JetBrains, install the Continue plugin from the JetBrains Marketplace.
+
+## License
+
+Apache 2.0

@@ -1,0 +1,63 @@
+---
+title: "How to choose the right tool"
+description: "A decision framework for selecting the best AI coding assistant for your workflow"
+---
+
+No single tool is best for everyone. The right AI coding assistant depends on your editor preferences, how much autonomy you want the agent to have, whether you need self-hosting, and the scale of your team. Work through the scenarios below to find the best match for your situation.
+
+<Tip>
+  Try two or three tools before committing to one. Most are free to run locally, and your preferences will become clear after a few real tasks.
+</Tip>
+
+<AccordionGroup>
+  <Accordion title="I want an AI agent inside VS Code">
+    **Recommended: [Cline](/tools/cline)**
+
+    If you live in VS Code and want a powerful autonomous agent that can create files, run terminal commands, and browse the web — all with human-in-the-loop approval — Cline is the strongest choice. It is the most feature-rich VS Code AI agent available, with first-class MCP support and compatibility with any LLM provider.
+  </Accordion>
+
+  <Accordion title="I want a terminal-based assistant">
+    **Recommended: [Aider](/tools/aider) or [OpenCode](/tools/opencode)**
+
+    Both are excellent terminal-native options. Aider is more mature, has outstanding git integration, and excels at coordinated multi-file edits. OpenCode offers a modern TUI, LSP integration, and session management. Try both and see which fits your workflow.
+  </Accordion>
+
+  <Accordion title="I want a full AI software engineering platform">
+    **Recommended: [OpenHands](/tools/openhands)**
+
+    If you need an agent that can autonomously research, plan, code, test, and iterate — not just suggest code — OpenHands is the most capable option. It runs code in sandboxed Docker containers, ranks among the top performers on SWE-Bench, and is suitable for automating complex engineering tasks at scale.
+  </Accordion>
+
+  <Accordion title="I want a GitHub Copilot replacement">
+    **Recommended: [Continue](/tools/continue) or [Tabby](/tools/tabby)**
+
+    Both provide fast, inline tab autocomplete and deep IDE integration. Continue is more flexible: you can mix a fast local model for autocomplete with a larger cloud model for chat. Tabby is focused on self-hosted enterprise deployments with an admin dashboard and usage monitoring built in.
+  </Accordion>
+
+  <Accordion title="I want a full AI-powered editor (like Cursor)">
+    **Recommended: [Void](/tools/void) or Zed**
+
+    If you want AI baked directly into the editor rather than added as an extension, Void gives you a Cursor-like experience in a fully open-source VS Code fork. Zed is a Rust-based editor with AI features built in natively and a focus on raw performance.
+  </Accordion>
+
+  <Accordion title="I want a corporate-backed agent with long-term stability">
+    **Recommended: [Goose](/tools/goose)**
+
+    Goose is developed and maintained by Block (formerly Square), bringing dedicated engineering resources and long-term viability. It has strong MCP support, a modular toolkit architecture, and can connect to GitHub, Jira, Slack, databases, and virtually any API.
+  </Accordion>
+
+  <Accordion title="I need enterprise or team features">
+    **Recommended: [OpenHands](/tools/openhands), [Tabby](/tools/tabby), or [Continue](/tools/continue)**
+
+    For team and enterprise deployments, look for tools with admin dashboards, usage analytics, centralized configuration, and robust self-hosting. OpenHands, Tabby, and Continue all offer these capabilities at different points on the flexibility-vs-simplicity spectrum.
+  </Accordion>
+</AccordionGroup>
+
+<CardGroup cols={2}>
+  <Card title="Tool comparison table" icon="table" href="/choosing/comparison">
+    See all tools side by side across key capability dimensions.
+  </Card>
+  <Card title="Self-hosting vs cloud" icon="server" href="/choosing/self-hosting">
+    Understand when to self-host and how to set up a local inference stack.
+  </Card>
+</CardGroup>

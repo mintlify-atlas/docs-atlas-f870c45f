@@ -1,0 +1,78 @@
+---
+title: "Self-hosting vs cloud"
+description: "When to self-host your AI coding tools and how to set up a recommended stack"
+---
+
+One of the biggest advantages of open-source AI coding tools is the option to run everything on your own infrastructure. Self-hosting gives you complete control over your data, models, and costs — but it also introduces operational overhead. Use the guidance below to decide which approach fits your situation, then follow the setup steps to get your local stack running.
+
+<Tabs>
+  <Tab title="Self-host">
+    Choose self-hosting when any of the following apply:
+
+    - **Privacy is critical.** Your code is proprietary, sensitive, or subject to regulatory requirements such as HIPAA, SOC 2, or GDPR. Self-hosting ensures no code is sent to third-party servers.
+    - **You need full control.** You want to choose your own models, customize tool behavior, and manage your own infrastructure without depending on a vendor's uptime or pricing decisions.
+    - **Cost optimization at scale.** For large teams with heavy usage, running your own GPU infrastructure can be significantly cheaper than per-seat SaaS pricing.
+    - **Latency matters.** Running models locally or on nearby servers eliminates network round-trips to cloud providers, reducing response time.
+    - **Offline access.** You need AI assistance in air-gapped networks, restricted environments, or locations without reliable internet.
+  </Tab>
+  <Tab title="Cloud">
+    Cloud-hosted options are the better choice when:
+
+    - **Getting started quickly.** Cloud APIs let you start immediately — no infrastructure setup, no GPU procurement.
+    - **Small team.** For small teams, the operational overhead of maintaining self-hosted models may not be worth the savings.
+    - **Frontier models.** If you need access to the latest and most capable models (GPT-4, Claude 3.5 Opus, Gemini Ultra), cloud APIs are currently the only option.
+    - **Burst usage.** If your usage is sporadic, pay-per-use cloud pricing can be more economical than maintaining dedicated hardware that sits idle.
+  </Tab>
+</Tabs>
+
+## Recommended self-hosting stack
+
+<Steps>
+  <Step title="Set up local inference">
+    Choose an inference server to run models on your own hardware.
+
+    - **[Ollama](https://ollama.com/)** — the simplest option for local development. Single binary, runs on macOS, Linux, and Windows, with native Apple Silicon and NVIDIA support.
+    - **[vLLM](https://github.com/vllm-project/vllm)** — a high-throughput inference server optimized for production deployments and multi-user environments.
+
+    ```bash
+    # Install Ollama
+    curl -fsSL https://ollama.ai/install.sh | sh
+    # Pull a code model
+    ollama pull qwen2.5-coder
+    # Start the server
+    ollama serve
+    ```
+  </Step>
+  <Step title="Choose a code model">
+    The following models are purpose-built for code generation and perform well on consumer and workstation hardware:
+
+    - **Qwen 2.5 Coder** — strong across many languages, available in multiple sizes
+    - **DeepSeek Coder V3** — excellent benchmark performance, good for multi-file tasks
+    - **Codestral** — Mistral's code-focused model, fast and capable
+    - **StarCoder2** — permissively licensed, solid for completion tasks
+  </Step>
+  <Step title="Configure your code assistant">
+    Any of the tools in this guide can be pointed at a local Ollama or vLLM server. The server exposes an OpenAI-compatible API at `http://localhost:11434` (Ollama) or `http://localhost:8000` (vLLM by default).
+
+    Refer to the individual tool pages for provider configuration details: [Cline](/tools/cline), [OpenCode](/tools/opencode), [Continue](/tools/continue), [Aider](/tools/aider), [OpenHands](/tools/openhands).
+  </Step>
+  <Step title="Provision hardware">
+    For the best self-hosted experience, use hardware with enough VRAM to load your chosen model without quantization overhead:
+
+    - **NVIDIA RTX 4090 (24 GB VRAM)** — runs most 7B–34B models comfortably; recommended for desktop workstations
+    - **Apple Silicon M-series (M2 Pro / M3 Max / M4)** — unified memory architecture makes it efficient for portable development; 32–128 GB RAM variants handle large models well
+  </Step>
+</Steps>
+
+<Info>
+  Ollama's model library is available at [ollama.com](https://ollama.com/). The vLLM project is maintained at [github.com/vllm-project/vllm](https://github.com/vllm-project/vllm).
+</Info>
+
+<CardGroup cols={2}>
+  <Card title="Tool comparison table" icon="table" href="/choosing/comparison">
+    Compare all tools across self-hosting support and other key dimensions.
+  </Card>
+  <Card title="How to choose the right tool" icon="compass" href="/choosing/decision-guide">
+    Use the decision framework to match a tool to your workflow.
+  </Card>
+</CardGroup>

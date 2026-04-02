@@ -1,0 +1,73 @@
+---
+title: "Claude Code skills overview"
+description: "A comprehensive style guide skill for contributing to the Claude Code codebase"
+---
+
+This skill teaches Claude how to follow the Claude Code codebase's established patterns, conventions, and architecture. Once installed, it ensures every contribution matches the existing style — from import conventions to tool architecture.
+
+<Note>
+  This skill is for contributors to the Claude Code codebase (`@anthropic-ai/claude-code`). It is not needed for users of Claude Code.
+</Note>
+
+## What this skill covers
+
+The skill is composed of 14 deep-dive guides, each covering a distinct area of the codebase. Claude reads the relevant guide before working on that area.
+
+<CardGroup cols={2}>
+  <Card title="Project Overview" icon="layer-group" href="/skills/project-overview">
+    Tech stack, build system, runtime environment, and key dependencies — ESM TypeScript, Ink, esbuild, Bun, Zod v4.
+  </Card>
+  <Card title="Directory Structure" icon="folder-tree" href="/skills/directory-structure">
+    Full `src/` layout, where new files go, and the patterns for tool, command, and utility directories.
+  </Card>
+  <Card title="TypeScript Patterns" icon="code" href="/skills/typescript-patterns">
+    Branded types, discriminated unions, `as const`, `satisfies`, Zod schemas, generics, and type guards.
+  </Card>
+  <Card title="Naming Conventions" icon="tag" href="/skills/naming-conventions">
+    camelCase/PascalCase/UPPER_SNAKE rules for every identifier category, plus import conventions.
+  </Card>
+  <Card title="Tool Architecture" icon="wrench" href="/skills/tool-architecture">
+    How to add new model-invocable tools — `buildTool()` API, schemas, permissions, and UI rendering.
+  </Card>
+  <Card title="Command Architecture" icon="terminal" href="/skills/command-architecture">
+    Slash command types, the `index.ts` pattern, lazy loading, and registration in `commands.ts`.
+  </Card>
+  <Card title="State Management" icon="database" href="/skills/state-management">
+    Module-level state, getter/setter patterns, `AppState` threading, and cleanup registry.
+  </Card>
+  <Card title="Error Handling" icon="triangle-exclamation" href="/skills/error-handling">
+    Custom error classes, utility functions, graceful degradation, and function patterns.
+  </Card>
+  <Card title="Testing" icon="flask" href="/skills/testing">
+    Reset helpers, `NODE_ENV` guards, test-only exports, and deterministic sorting.
+  </Card>
+  <Card title="Formatting" icon="paintbrush" href="/skills/formatting">
+    No semicolons, single quotes, trailing commas, indentation, and commenting philosophy.
+  </Card>
+  <Card title="Quick References" icon="book-open" href="/skills/quick-references">
+    Step-by-step checklists for adding tools, commands, utilities, and types.
+  </Card>
+</CardGroup>
+
+## All 14 guides at a glance
+
+| # | Guide | Summary |
+|---|-------|---------|
+| 01 | Project Overview | Tech stack, build system, runtime environment, key dependencies |
+| 02 | Directory Structure | Full `src/` layout, file organization patterns, where things go |
+| 03 | Import Conventions | `.js` extensions, `import type`, lodash cherry-picks, feature flags, cycle breaking |
+| 04 | Naming Conventions | camelCase/PascalCase/UPPER_SNAKE rules, file naming, safety names |
+| 05 | TypeScript Patterns | Branded types, unions, `as const`, `satisfies`, Zod schemas, generics |
+| 06 | Commenting Style | JSDoc, why-not-what philosophy, PR references, section headers |
+| 07 | Error Handling | Custom errors, graceful degradation, catch conventions |
+| 08 | Function Patterns | `buildTool()` factory, memoize, async generators, guard clauses |
+| 09 | Tool Architecture | How to add new tools |
+| 10 | Command Architecture | How to add new commands |
+| 11 | State Management | Module state, AppState threading |
+| 12 | Testing Conventions | Test patterns and helpers |
+| 13 | Formatting Rules | Code style (no semicolons, single quotes) |
+| 14 | Quick References | Step-by-step checklists |
+
+## Getting started
+
+To install this skill in your Claude Code sessions, see the [installation guide](/skills/installation).

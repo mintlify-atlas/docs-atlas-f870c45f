@@ -1,97 +1,74 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Clear-Code"
+description: "The ultimate guide to open-source AI coding assistants — find, compare, and choose the right tool for your workflow."
 ---
 
-## Setting up
+Clear-Code is a comprehensive, community-driven resource hub for developers who want to harness AI-powered coding tools without vendor lock-in. Explore detailed profiles of the best open-source AI coding assistants, compare them side-by-side, and get actionable guidance for choosing the right tool.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Why open source?" icon="shield-check" href="/why-open-source">
+    Understand the advantages of open-source AI tools over proprietary alternatives
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Browse all tools" icon="grid-2" href="/tools/overview">
+    Explore our full catalog of open-source AI coding assistants
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Compare tools" icon="table-columns" href="/choosing/comparison">
+    Side-by-side comparison of features, interfaces, and capabilities
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Pick the right tool" icon="compass" href="/choosing/decision-guide">
+    Use our decision framework to find the best fit for your workflow
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Get started in minutes
 
-Everything you need to create world-class documentation.
+Try the fastest path to an AI coding assistant right now:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<Steps>
+  <Step title="Choose your interface">
+    Decide whether you prefer a terminal CLI, a VS Code extension, or a full IDE integration. See the [comparison table](/choosing/comparison) for a quick overview.
+  </Step>
+  <Step title="Pick a tool">
+    Use the [decision guide](/choosing/decision-guide) to narrow down the best option for your use case — solo dev, enterprise, terminal-first, or IDE-native.
+  </Step>
+  <Step title="Install and run">
+    Follow the quick-start commands for your chosen tool. Most are a single `pip install` or `curl | sh` away.
+  </Step>
+  <Step title="Configure your model">
+    Connect your preferred LLM — Anthropic, OpenAI, local Ollama models, or any OpenAI-compatible provider.
+  </Step>
+</Steps>
 
-## Need inspiration?
+## Featured tools
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Cline" icon="code" href="/tools/cline">
+    The most popular open-source VS Code AI agent — autonomous, model-agnostic, with MCP support
+  </Card>
+  <Card title="Aider" icon="terminal" href="/tools/aider">
+    Battle-tested terminal AI assistant with exceptional git integration and multi-file editing
+  </Card>
+  <Card title="OpenHands" icon="robot" href="/tools/openhands">
+    Full AI software engineering platform with sandboxed execution and top SWE-Bench performance
+  </Card>
+  <Card title="OpenCode" icon="window-terminal" href="/tools/opencode">
+    Modern terminal-native assistant with a beautiful TUI, LSP integration, and session management
+  </Card>
+</CardGroup>
+
+## Claude Code skills
+
+This project also includes a **Claude Code skill package** — a comprehensive style guide that teaches Claude how to work with the Claude Code codebase following its established patterns and conventions.
+
+<CardGroup cols={2}>
+  <Card title="Skills overview" icon="book-open" href="/skills/overview">
+    Learn what the Claude Code skill package includes and how to use it
+  </Card>
+  <Card title="Installation" icon="download" href="/skills/installation">
+    Install the skill in your Claude Code sessions in two commands
+  </Card>
+</CardGroup>
+
+<Note>
+  Join the community on [Discord](https://discord.com/invite/DsRcA3GwPy) or follow [@paidev on X](https://x.com/paidev) to stay up to date on the latest in open-source AI coding.
+</Note>

@@ -1,0 +1,302 @@
+---
+title: "Command architecture"
+description: "Slash command types, the index.ts pattern, lazy loading, and registration in commands.ts"
+---
+
+Commands are user-invocable actions triggered by typing `/command-name` in the REPL. They live in `src/commands/`, are registered in `src/commands.ts`, and come in three types.
+
+## Command types
+
+### `'local'` — Runs locally, returns text
+
+The simplest type. Executes a function and returns a text result:
+
+```typescript
+export type LocalCommandCall = (
+  args: string,
+  context: LocalJSXCommandContext,
+) => Promise<LocalCommandResult>
+
+export type LocalCommandResult =
+  | { type: 'text'; value: string }
+  | { type: 'compact'; compactionResult: CompactionResult; displayText?: string }
+  | { type: 'skip' }
+```
+
+### `'local-jsx'` — Renders React (Ink) UI
+
+For commands that need rich terminal UI:
+
+```typescript
+export type LocalJSXCommandCall = (
+  onDone: LocalJSXCommandOnDone,
+  context: ToolUseContext & LocalJSXCommandContext,
+  args: string,
+) => Promise<React.ReactNode>
+```
+
+### `'prompt'` — Model-invocable (skills)
+
+For commands that expand into model prompts:
+
+```typescript
+type PromptCommand = {
+  type: 'prompt'
+  progressMessage: string
+  contentLength: number
+  source: SettingSource | 'builtin' | 'mcp' | 'plugin' | 'bundled'
+  context?: 'inline' | 'fork'
+  getPromptForCommand(args: string, context: ToolUseContext): Promise<ContentBlockParam[]>
+}
+```
+
+## Directory structure
+
+Each command gets its own kebab-case directory under `src/commands/`:
+
+```
+src/commands/
+├── help/
+│   ├── help.tsx              # JSX command implementation
+│   └── index.ts              # Command registration
+├── compact/
+│   ├── compact.ts            # Local command implementation
+│   └── index.ts              # Command registration
+├── config/
+│   ├── config.tsx            # JSX command implementation
+│   └── index.ts              # Command registration
+└── ...                       # 50+ command directories
+```
+
+## The `index.ts` pattern
+
+Every command directory has an `index.ts` that exports a `Command` object using `satisfies Command`:
+
+### Minimal local command
+
+```typescript
+// src/commands/clear/index.ts
+import type { Command } from '../../commands.js'
+
+const clear = {
+  type: 'local',
+  name: 'clear',
+  description: 'Clear the conversation and start fresh',
+  supportsNonInteractive: true,
+  load: () => import('./clear.js'),
+} satisfies Command
+
+export default clear
+```
+
+### JSX command
+
+```typescript
+// src/commands/help/index.ts
+import type { Command } from '../../commands.js'
+
+const help = {
+  type: 'local-jsx',
+  name: 'help',
+  description: 'Show help and available commands',
+  load: () => import('./help.js'),
+} satisfies Command
+
+export default help
+```
+
+### Command with conditional enablement
+
+```typescript
+// src/commands/compact/index.ts
+import type { Command } from '../../commands.js'
+import { isEnvTruthy } from '../../utils/envUtils.js'
+
+const compact = {
+  type: 'local',
+  name: 'compact',
+  description: 'Clear conversation history but keep a summary in context',
+  isEnabled: () => !isEnvTruthy(process.env.DISABLE_COMPACT),
+  supportsNonInteractive: true,
+  argumentHint: '<optional custom summarization instructions>',
+  load: () => import('./compact.js'),
+} satisfies Command
+
+export default compact
+```
+
+### Key `index.ts` properties
+
+| Property | Required | Purpose |
+|----------|----------|---------|
+| `type` | Yes | `'local'`, `'local-jsx'`, or `'prompt'` |
+| `name` | Yes | Slash command name (what user types) |
+| `description` | Yes | Help text description |
+| `load` | Yes | Lazy import of implementation |
+| `isEnabled` | No | Conditional availability (defaults to `true`) |
+| `isHidden` | No | Hide from typeahead/help (defaults to `false`) |
+| `supportsNonInteractive` | No | Can run in non-interactive mode |
+| `argumentHint` | No | Hint text for arguments |
+| `aliases` | No | Alternative names |
+| `immediate` | No | Execute immediately (bypass queue) |
+
+## Command implementation files
+
+### Local command implementation
+
+```typescript
+// src/commands/compact/compact.ts
+import type { LocalCommandCall } from '../../types/command.js'
+
+export const call: LocalCommandCall = async (args, context) => {
+  const { abortController, messages } = context
+  const customInstructions = args.trim()
+
+  try {
+    // ... command logic
+    return {
+      type: 'compact',
+      compactionResult: result,
+      displayText: 'Conversation compacted',
+    }
+  } catch (err) {
+    if (hasExactErrorMessage(err, ERROR_MESSAGE_NOT_ENOUGH_MESSAGES)) {
+      return { type: 'text', value: 'Not enough messages to compact' }
+    }
+    throw err
+  }
+}
+```
+
+### JSX command implementation
+
+```typescript
+// src/commands/help/help.tsx
+import * as React from 'react'
+import { HelpV2 } from '../../components/HelpV2/HelpV2.js'
+import type { LocalJSXCommandCall } from '../../types/command.js'
+
+export const call: LocalJSXCommandCall = async (
+  onDone,
+  { options: { commands } },
+) => {
+  return <HelpV2 commands={commands} onClose={onDone} />
+}
+```
+
+### `onDone` callback
+
+JSX commands receive an `onDone` callback to signal completion and optionally pass results:
+
+```typescript
+export type LocalJSXCommandOnDone = (
+  result?: string,
+  options?: {
+    display?: CommandResultDisplay    // 'skip' | 'system' | 'user'
+    shouldQuery?: boolean             // Send to model after command
+    metaMessages?: string[]           // Hidden model-visible messages
+    nextInput?: string                // Pre-fill next input
+    submitNextInput?: boolean         // Auto-submit next input
+  },
+) => void
+```
+
+## Command registration
+
+Commands are imported and registered in `src/commands.ts`:
+
+```typescript
+// src/commands.ts
+import help from './commands/help/index.js'
+import compact from './commands/compact/index.js'
+import config from './commands/config/index.js'
+import clear from './commands/clear/index.js'
+// ... many more imports
+
+export const COMMANDS = memoize(() => [
+  help,
+  compact,
+  config,
+  clear,
+  // ...
+  ...INTERNAL_ONLY_COMMANDS,
+])
+```
+
+Commands are filtered before being shown to users:
+
+```typescript
+// Filter by availability (auth/provider)
+function meetsAvailabilityRequirement(cmd: CommandBase): boolean { ... }
+
+// Filter by enabled status
+function isCommandEnabled(cmd: CommandBase): boolean {
+  return cmd.isEnabled?.() ?? true
+}
+
+export function getAvailableCommands(): Command[] {
+  return COMMANDS()
+    .filter(meetsAvailabilityRequirement)
+    .filter(isCommandEnabled)
+}
+```
+
+## Adding a new command
+
+<Steps>
+  <Step title="Create the directory">
+    Use kebab-case:
+
+    ```
+    src/commands/my-command/
+    ```
+  </Step>
+  <Step title="Create the implementation">
+    For a local command (`my-command.ts`):
+
+    ```typescript
+    import type { LocalCommandCall } from '../../types/command.js'
+
+    export const call: LocalCommandCall = async (args, context) => {
+      const trimmedArgs = args.trim()
+      return { type: 'text', value: `Result: ${trimmedArgs}` }
+    }
+    ```
+
+    For a JSX command (`my-command.tsx`):
+
+    ```typescript
+    import * as React from 'react'
+    import type { LocalJSXCommandCall } from '../../types/command.js'
+
+    export const call: LocalJSXCommandCall = async (onDone, context, args) => {
+      return <MyComponent args={args} onClose={onDone} />
+    }
+    ```
+  </Step>
+  <Step title="Create index.ts">
+    ```typescript
+    import type { Command } from '../../commands.js'
+
+    const myCommand = {
+      type: 'local',
+      name: 'my-command',
+      description: 'What this command does',
+      supportsNonInteractive: false,
+      load: () => import('./my-command.js'),
+    } satisfies Command
+
+    export default myCommand
+    ```
+  </Step>
+  <Step title="Register in src/commands.ts">
+    ```typescript
+    import myCommand from './commands/my-command/index.js'
+
+    export const COMMANDS = memoize(() => [
+      // ... existing commands
+      myCommand,
+    ])
+    ```
+  </Step>
+</Steps>

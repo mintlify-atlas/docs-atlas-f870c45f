@@ -1,0 +1,85 @@
+{
+  "projectType": "general",
+  "projectName": "Clear-Code",
+  "projectDescription": "A comprehensive, community-driven guide to the best open-source AI coding assistants, featuring tool comparisons, selection guidance, and a Claude Code development skill package.",
+  "theme": "luma",
+  "primaryColor": "#7c7c7c",
+  "lightColor": "#040404",
+  "darkColor": "#cacaca",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "groups": [
+          {
+            "group": "Introduction",
+            "pages": ["introduction", "why-open-source", "agentic-coding"]
+          },
+          {
+            "group": "AI Coding Tools",
+            "pages": [
+              "tools/overview",
+              "tools/cline",
+              "tools/opencode",
+              "tools/openhands",
+              "tools/aider",
+              "tools/continue",
+              "tools/tabby",
+              "tools/void",
+              "tools/goose"
+            ]
+          },
+          {
+            "group": "Choosing a Tool",
+            "pages": ["choosing/comparison", "choosing/decision-guide", "choosing/self-hosting"]
+          }
+        ]
+      },
+      {
+        "tab": "Claude Code Skills",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": ["skills/overview", "skills/installation"]
+          },
+          {
+            "group": "Style Guide",
+            "pages": [
+              "skills/project-overview",
+              "skills/directory-structure",
+              "skills/typescript-patterns",
+              "skills/naming-conventions"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "skills/tool-architecture",
+              "skills/command-architecture",
+              "skills/state-management",
+              "skills/error-handling"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": ["skills/testing", "skills/formatting", "skills/quick-references"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Comprehensive catalog of open-source AI coding assistants (Cline, OpenCode, OpenHands, Aider, Continue, Tabby, Void, Goose)",
+    "Side-by-side comparison table with interface type, self-hosting, MCP support, local model compatibility, and license info",
+    "Decision framework to help developers choose the right tool for their use case",
+    "Self-hosting vs cloud guidance with recommended stack",
+    "Claude Code development skill package with 14 style guide documents",
+    "Community-driven with Discord and X (Twitter) presence"
+  ],
+  "publicApiSurface": [
+    "claude skill add ./claude-code-skills",
+    "/skill:claude-code-dev",
+    "export ANTHROPIC_BASE_URL=https://aigateway.leanmcp.com/v1/anthropic",
+    "export ANTHROPIC_API_KEY=your_leanmcp_key"
+  ]
+}

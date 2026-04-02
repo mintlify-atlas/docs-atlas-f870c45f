@@ -1,0 +1,45 @@
+---
+title: "Tabby"
+description: "Self-hosted AI code completion server with repository indexing, admin dashboard, and GPU/CPU support."
+---
+
+**GitHub:** [TabbyML/tabby](https://github.com/TabbyML/tabby)
+
+Tabby is a self-hosted AI coding assistant focused on being the open-source enterprise alternative to GitHub Copilot. It runs entirely on your own infrastructure — on-premises or in your private cloud — so your code never leaves your network. Tabby is built for organizations where data sovereignty is non-negotiable.
+
+## What makes it special
+
+<AccordionGroup>
+  <Accordion title="Self-hosted by design">
+    Tabby is built from the ground up for self-hosting. It runs on your own servers or local machine, with no data transmitted to external services. Every inference request stays within your network boundary.
+  </Accordion>
+  <Accordion title="Fast code completion engine">
+    Tabby's core strength is high-quality, low-latency code completion. It uses optimized inference to deliver real-time suggestions as you type — comparable in responsiveness to cloud-hosted tools, but running locally.
+  </Accordion>
+  <Accordion title="Repository-level context">
+    Tabby can index your entire codebase and use it as context for completions. This means suggestions reflect your project's existing patterns, conventions, variable naming, and architecture — not just generic training data.
+  </Accordion>
+  <Accordion title="Admin dashboard">
+    Tabby includes a web-based admin dashboard for managing users, monitoring usage metrics, and configuring the system. This makes it viable for team and enterprise deployments that need operational visibility.
+  </Accordion>
+  <Accordion title="GPU and CPU support">
+    Tabby can run on NVIDIA GPUs for maximum throughput, Apple Metal for macOS machines, or CPU-only for simpler or constrained deployments. You are not required to have GPU hardware to get started.
+  </Accordion>
+  <Accordion title="Multiple IDE support">
+    Works with VS Code, JetBrains IDEs, and Vim/Neovim through dedicated extensions and plugins, covering the most common developer environments.
+  </Accordion>
+</AccordionGroup>
+
+## Best for
+
+<Tip>
+  Organizations that need a self-hosted, privacy-first code completion solution they can run entirely on their own infrastructure.
+</Tip>
+
+## Quick start
+
+Tabby is deployed via Docker. See the [Tabby GitHub repository](https://github.com/TabbyML/tabby) for the current Docker deployment instructions and hardware requirements.
+
+## License
+
+Apache 2.0

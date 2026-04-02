@@ -1,0 +1,317 @@
+---
+title: "Naming conventions"
+description: "camelCase, PascalCase, and UPPER_SNAKE rules for every identifier category, plus import conventions"
+---
+
+## Variables and functions: `camelCase`
+
+All local variables, module-level variables, parameters, and function names use `camelCase`:
+
+```typescript
+// Functions
+export function getCommands(): Command[] { ... }
+export function isDebugMode(): boolean { ... }
+export function logError(error: unknown): void { ... }
+export function findCommand(name: string): Command | undefined { ... }
+export function captureAPIRequest(params: BetaMessageStreamParams): void { ... }
+
+// Variables
+let runtimeDebugEnabled = false
+let systemPromptInjection: string | null = null
+let debugWriter: BufferedWriter | null = null
+const customInstructions = args.trim()
+const absolutePath = path ? expandPath(path) : getCwd()
+```
+
+### Boolean variables and functions
+
+Prefix with `is`, `has`, `should`, `can`, or similar:
+
+```typescript
+export function isAbortError(e: unknown): boolean { ... }
+export function isENOENT(e: unknown): boolean { ... }
+export function hasExactErrorMessage(error: unknown, message: string): boolean { ... }
+function shouldLogDebugMessage(message: string): boolean { ... }
+
+let hasFormattedOutput = false
+const isAutonomousPrompt = log.firstPrompt?.startsWith(`<${TICK_TAG}>`)
+```
+
+### Getter/setter pairs
+
+Use `get`/`set` prefixes for module-level state accessors:
+
+```typescript
+export function getSystemPromptInjection(): string | null { ... }
+export function setSystemPromptInjection(value: string | null): void { ... }
+
+export function getHasFormattedOutput(): boolean { ... }
+export function setHasFormattedOutput(value: boolean): void { ... }
+
+export function getDebugLogPath(): string { ... }
+export function getMinDebugLogLevel(): DebugLogLevel { ... }
+```
+
+## Types, interfaces, and classes: `PascalCase`
+
+All type aliases, interfaces, classes, and enums use `PascalCase`:
+
+```typescript
+// Type aliases
+export type SessionId = string & { readonly __brand: 'SessionId' }
+export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed' | 'killed'
+export type PermissionBehavior = 'allow' | 'deny' | 'ask'
+export type AxiosErrorKind = 'auth' | 'timeout' | 'network' | 'http' | 'other'
+
+// Classes
+export class ClaudeError extends Error { ... }
+export class AbortError extends Error { ... }
+export class ShellError extends Error { ... }
+export class ConfigParseError extends Error { ... }
+```
+
+When deriving types from Zod schemas:
+
+```typescript
+const inputSchema = lazySchema(() => z.strictObject({ ... }))
+type InputSchema = ReturnType<typeof inputSchema>         // Schema type
+export type FileEditInput = z.output<InputSchema>         // Parsed output type
+export type FileEditOutput = z.infer<OutputSchema>        // Inferred type
+```
+
+## Constants: `UPPER_SNAKE_CASE`
+
+Module-level constants and configuration values:
+
+```typescript
+// Numeric constants
+const MAX_EDIT_FILE_SIZE = 1024 * 1024 * 1024  // 1 GiB
+const DEFAULT_HEAD_LIMIT = 250
+const MAX_IN_MEMORY_ERRORS = 100
+const PROGRESS_THRESHOLD_MS = 2000
+const ASSISTANT_BLOCKING_BUDGET_MS = 15_000
+
+// String constants
+const EOL = '\n'
+const TASK_ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
+export const FILE_EDIT_TOOL_NAME = 'Edit'
+export const GREP_TOOL_NAME = 'Grep'
+export const BASH_TOOL_NAME = 'Bash'
+
+// Array/Set constants
+const VCS_DIRECTORIES_TO_EXCLUDE = ['.git', '.svn', '.hg', '.bzr', '.jj', '.sl'] as const
+const BASH_SEARCH_COMMANDS = new Set(['find', 'grep', 'rg', 'ag', 'ack', 'locate'])
+```
+
+## Tool names: `PascalCase` string constants
+
+Tool names are PascalCase strings stored as UPPER_SNAKE_CASE constants:
+
+```typescript
+export const GREP_TOOL_NAME = 'Grep'
+export const BASH_TOOL_NAME = 'Bash'
+export const FILE_EDIT_TOOL_NAME = 'Edit'
+export const NOTEBOOK_EDIT_TOOL_NAME = 'NotebookEdit'
+export const AGENT_TOOL_NAME = 'Agent'
+```
+
+## File and directory naming
+
+| Category | Convention | Examples |
+|----------|-----------|---------|
+| Tool directories | `PascalCase/` | `GrepTool/`, `BashTool/`, `FileEditTool/` |
+| Command directories | `kebab-case/` | `add-dir/`, `install-github-app/`, `debug-tool-call/` |
+| Utility files | `camelCase.ts` | `errors.ts`, `debug.ts`, `lazySchema.ts`, `envUtils.ts` |
+| Component files | `PascalCase.tsx` | `Spinner.tsx`, `Markdown.tsx`, `MessageResponse.tsx` |
+| Type files | `camelCase.ts` | `command.ts`, `hooks.ts`, `ids.ts`, `permissions.ts` |
+| React hooks | `use` prefix | `useAppState.ts`, `useCanUseTool.ts` |
+
+Top-level source files:
+
+```
+src/Tool.ts           # Core type — PascalCase
+src/Task.ts           # Core type — PascalCase
+src/commands.ts       # Registry — camelCase
+src/tools.ts          # Registry — camelCase
+src/query.ts          # Core loop — camelCase
+src/main.tsx          # Entry — camelCase
+src/cost-tracker.ts   # Service — kebab-case (rare)
+```
+
+## Unused parameters: `_` prefix
+
+Mark unused parameters with an underscore prefix:
+
+```typescript
+function renderToolResultMessage(
+  output: Output,
+  _progressMessagesForMessage: ProgressMessage<ToolProgressData>[],
+  { verbose }: { verbose: boolean },
+): React.ReactNode { ... }
+
+const { numLines: _numLines, ...rest } = output
+
+// Exhaustive check variable
+const _exhaustive: never = status
+```
+
+## Intentionally long names for safety
+
+When a name carries a security or privacy obligation, make it deliberately long to force the developer to verify safety:
+
+```typescript
+// The long name is intentional friction — you must acknowledge you've verified this is safe
+export class TelemetrySafeError_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS extends Error {
+  readonly telemetryMessage: string
+  ...
+}
+
+type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS = string
+```
+
+## Summary table
+
+| Category | Convention | Examples |
+|----------|-----------|---------|
+| Functions | `camelCase` | `getCommands`, `isDebugMode`, `logError` |
+| Variables | `camelCase` | `runtimeDebugEnabled`, `debugWriter`, `absolutePath` |
+| Types/Interfaces | `PascalCase` | `SessionId`, `ToolUseContext`, `AppState` |
+| Classes | `PascalCase` | `ClaudeError`, `AbortError`, `ShellError` |
+| Constants | `UPPER_SNAKE_CASE` | `DEFAULT_HEAD_LIMIT`, `BASH_TOOL_NAME`, `EOL` |
+| Tool names | PascalCase string | `'Grep'`, `'Bash'`, `'Edit'` |
+| Unused params | `_` prefix | `_input`, `_ctx`, `_numLines` |
+| Booleans | `is`/`has`/`should` | `isAbortError`, `hasFormattedOutput` |
+| React components | `PascalCase` | `SearchResultSummary`, `HelpV2` |
+| Hooks | `use` prefix | `useAppState`, `useCanUseTool` |
+
+---
+
+## Import conventions
+
+### Rule 1: Always use `.js` extensions on relative imports
+
+```typescript
+// correct — .js extension on relative imports
+import { getCwd } from '../../utils/cwd.js'
+import { buildTool } from '../../Tool.js'
+import { GREP_TOOL_NAME } from './prompt.js'
+
+// wrong — missing extension
+import { getCwd } from '../../utils/cwd'
+import { buildTool } from '../../Tool.ts'
+```
+
+This applies to `.tsx` files too — they are imported as `.js`:
+
+```typescript
+import { HelpV2 } from '../../components/HelpV2/HelpV2.js'
+import { renderToolUseMessage } from './UI.js'  // UI.tsx → UI.js
+```
+
+### Rule 2: Separate `import type` from value imports
+
+```typescript
+// Type-only imports — erased at compile time
+import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
+import type { ToolDef, ValidationResult } from '../../Tool.js'
+import type { AppState } from 'src/state/AppState.js'
+
+// When a module provides both types AND values, use separate statements
+import { buildTool } from '../../Tool.js'
+import type { ToolDef, ValidationResult } from '../../Tool.js'
+
+// Inline type imports are also acceptable
+import { buildTool, type ToolDef } from '../../Tool.js'
+```
+
+### Rule 3: Cherry-pick lodash imports
+
+```typescript
+// correct — individual function imports from lodash-es
+import memoize from 'lodash-es/memoize.js'
+import uniqBy from 'lodash-es/uniqBy.js'
+import groupBy from 'lodash-es/groupBy.js'
+import sortBy from 'lodash-es/sortBy.js'
+
+// wrong — importing all of lodash
+import _ from 'lodash'
+import { memoize } from 'lodash'
+import * as _ from 'lodash-es'
+```
+
+### Rule 4: Zod v4 import path
+
+```typescript
+import { z } from 'zod/v4'   // correct
+import { z } from 'zod'       // wrong
+```
+
+### Rule 5: Feature flag conditional imports
+
+```typescript
+import { feature } from 'bun:bundle'
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const SleepTool = feature('PROACTIVE')
+  ? require('./tools/SleepTool/SleepTool.js').SleepTool
+  : null
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+// Always null-check before using
+if (SleepTool) {
+  tools.push(SleepTool)
+}
+```
+
+### Rule 6: Breaking import cycles
+
+When modules would create circular dependencies, use one of these strategies:
+
+**Extract pure types to `src/types/`:**
+```typescript
+// src/types/permissions.ts — no runtime dependencies
+export type PermissionBehavior = 'allow' | 'deny' | 'ask'
+export type PermissionRuleSource = 'userSettings' | 'projectSettings' | ...
+```
+
+**Separate constants files:**
+```typescript
+// src/tools/BashTool/toolName.ts — in its own file to avoid circular dependencies
+export const BASH_TOOL_NAME = 'Bash'
+```
+
+**Lazy module loading:**
+```typescript
+const compact = {
+  type: 'local',
+  name: 'compact',
+  load: () => import('./compact.js'),  // Deferred import
+} satisfies Command
+```
+
+### Typical import order
+
+```typescript
+// 1. Build-time features
+import { feature } from 'bun:bundle'
+
+// 2. External SDK/library types
+import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
+
+// 3. External libraries (values)
+import { readdir, readFile } from 'fs/promises'
+import memoize from 'lodash-es/memoize.js'
+import { z } from 'zod/v4'
+
+// 4. Internal types
+import type { AppState } from 'src/state/AppState.js'
+import type { ToolDef, ValidationResult } from '../../Tool.js'
+
+// 5. Internal values
+import { buildTool } from '../../Tool.js'
+import { getCwd } from '../../utils/cwd.js'
+
+// 6. Local/sibling imports
+import { GREP_TOOL_NAME, getDescription } from './prompt.js'
+import { renderToolUseMessage } from './UI.js'
+```

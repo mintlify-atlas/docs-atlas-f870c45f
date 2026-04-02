@@ -1,0 +1,307 @@
+---
+title: "Tool architecture"
+description: "How to add new model-invocable tools — buildTool() API, schemas, permissions, and UI rendering"
+---
+
+Tools are the primary way Claude interacts with a user's system — reading files, running commands, editing code, searching, and more. They are defined in `src/tools/`, registered in `src/tools.ts`, and built using the `buildTool()` factory from `src/Tool.ts`.
+
+## Directory structure
+
+### Minimal tool (3 files)
+
+```
+src/tools/GrepTool/
+├── GrepTool.ts     # Core logic + buildTool() call
+├── prompt.ts       # Tool name constant + getDescription()
+└── UI.tsx          # React rendering functions
+```
+
+### Standard tool (5–6 files)
+
+```
+src/tools/FileEditTool/
+├── FileEditTool.ts  # Core logic + buildTool() call
+├── prompt.ts        # Description function
+├── constants.ts     # Name + shared constants (cycle-breaking)
+├── types.ts         # Zod schemas + TypeScript types
+├── utils.ts         # Tool-specific helper functions
+└── UI.tsx           # React rendering functions
+```
+
+### Complex tool (many files)
+
+```
+src/tools/BashTool/
+├── BashTool.tsx           # Main tool implementation (~1100 lines)
+├── UI.tsx                 # React rendering
+├── prompt.ts              # Description + timeout defaults
+├── toolName.ts            # Name constant (separate for cycles)
+├── bashPermissions.ts     # Permission matching logic
+├── bashSecurity.ts        # Security validation
+├── commandSemantics.ts    # Command classification
+└── utils.ts               # General tool utilities
+```
+
+## `prompt.ts` — Tool name and description
+
+Every tool has a `prompt.ts` that exports the tool name constant and a description function:
+
+```typescript
+// src/tools/GrepTool/prompt.ts
+export const GREP_TOOL_NAME = 'Grep'
+
+export function getDescription(): string {
+  return `A powerful search tool built on ripgrep
+
+  Usage:
+  - ALWAYS use ${GREP_TOOL_NAME} for search tasks. NEVER invoke \`grep\` or \`rg\` as a Bash command.
+  - Supports full regex syntax (e.g., "log.*Error", "function\\s+\\w+")
+  ...
+`
+}
+```
+
+Key conventions:
+- Name constant is `UPPER_SNAKE_CASE` with `_TOOL_NAME` suffix
+- Description is a template literal with usage guidance for the model
+- References other tools by their name constants, not hard-coded strings
+
+## `ToolName.ts` — Main tool implementation
+
+The main file exports the tool using `buildTool()` with `satisfies ToolDef<InputSchema, Output>`:
+
+```typescript
+// src/tools/GrepTool/GrepTool.ts
+import { z } from 'zod/v4'
+import type { ValidationResult } from '../../Tool.js'
+import { buildTool, type ToolDef } from '../../Tool.js'
+import { lazySchema } from '../../utils/lazySchema.js'
+import { GREP_TOOL_NAME, getDescription } from './prompt.js'
+import { renderToolResultMessage, renderToolUseMessage, renderToolUseErrorMessage } from './UI.js'
+
+const inputSchema = lazySchema(() =>
+  z.strictObject({
+    pattern: z.string().describe('The regex pattern to search for'),
+    path: z.string().optional().describe('File or directory to search in'),
+    glob: z.string().optional().describe('Glob pattern to filter files'),
+  }),
+)
+type InputSchema = ReturnType<typeof inputSchema>
+
+export const GrepTool = buildTool({
+  name: GREP_TOOL_NAME,
+  searchHint: 'search file contents with regex (ripgrep)',
+  maxResultSizeChars: 20_000,
+  strict: true,
+
+  async description() {
+    return getDescription()
+  },
+
+  userFacingName() {
+    return 'Search'
+  },
+
+  get inputSchema(): InputSchema {
+    return inputSchema()
+  },
+
+  isConcurrencySafe() { return true },
+  isReadOnly() { return true },
+
+  async validateInput({ path }): Promise<ValidationResult> {
+    if (path) {
+      try {
+        await fs.stat(expandPath(path))
+      } catch (e) {
+        if (isENOENT(e)) {
+          return { result: false, message: `Path does not exist: ${path}` }
+        }
+        throw e
+      }
+    }
+    return { result: true }
+  },
+
+  async checkPermissions(input, context): Promise<PermissionDecision> {
+    return checkReadPermissionForTool(GrepTool, input, context.getAppState().toolPermissionContext)
+  },
+
+  async prompt() {
+    return getDescription()
+  },
+
+  renderToolUseMessage,
+  renderToolUseErrorMessage,
+  renderToolResultMessage,
+
+  async call(input, { abortController, getAppState }) {
+    const results = await ripGrep(args, absolutePath, abortController.signal)
+    return { data: output }
+  },
+} satisfies ToolDef<InputSchema, Output>)
+```
+
+### Key `buildTool()` properties
+
+| Property | Required | Purpose |
+|----------|----------|---------|
+| `name` | Yes | Tool identifier (PascalCase string) |
+| `inputSchema` | Yes | Zod schema (via `lazySchema`) |
+| `call()` | Yes | Main execution function |
+| `description()` | Yes | Description for the model |
+| `prompt()` | Yes | Full prompt text |
+| `renderToolUseMessage` | Yes | Ink rendering of tool use |
+| `renderToolResultMessage` | Yes | Ink rendering of result |
+| `searchHint` | No | 3–10 word capability phrase for ToolSearch |
+| `maxResultSizeChars` | No | Max chars before truncation |
+| `strict` | No | Reject unknown input keys |
+| `isReadOnly()` | No | Whether tool modifies state |
+| `isConcurrencySafe()` | No | Whether tool can run in parallel |
+| `validateInput()` | No | Pre-execution validation |
+| `checkPermissions()` | No | Permission check |
+
+## `UI.tsx` — React rendering
+
+Every tool needs rendering functions for the Ink terminal UI:
+
+```typescript
+// src/tools/GrepTool/UI.tsx
+import React from 'react'
+import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
+import { FallbackToolUseErrorMessage } from '../../components/FallbackToolUseErrorMessage.js'
+import { MessageResponse } from '../../components/MessageResponse.js'
+import { Text } from '../../ink.js'
+
+// Summary for the collapsed view
+export function getToolUseSummary(
+  input: Partial<{ pattern: string; path?: string }> | undefined,
+): string | null {
+  if (!input?.pattern) return null
+  return truncate(input.pattern, TOOL_SUMMARY_MAX_LENGTH)
+}
+
+// Renders the tool use (what the model asked to do)
+export function renderToolUseMessage(
+  { pattern, path }: Partial<{ pattern: string; path?: string }>,
+  { verbose }: { verbose: boolean },
+): React.ReactNode {
+  if (!pattern) return null
+  const parts = [`pattern: "${pattern}"`]
+  if (path) parts.push(`path: "${verbose ? path : getDisplayPath(path)}"`)
+  return parts.join(', ')
+}
+
+// Renders errors
+export function renderToolUseErrorMessage(
+  result: ToolResultBlockParam['content'],
+  { verbose }: { verbose: boolean },
+): React.ReactNode {
+  return <FallbackToolUseErrorMessage result={result} verbose={verbose} />
+}
+
+// Renders the tool result
+export function renderToolResultMessage(
+  output: Output,
+  _progressMessages: ProgressMessage<ToolProgressData>[],
+  { verbose }: { verbose: boolean },
+): React.ReactNode {
+  return <SearchResultSummary count={output.numFiles} countLabel="files" ... />
+}
+```
+
+## Schema conventions
+
+### Input schemas — `z.strictObject()`
+
+```typescript
+const inputSchema = lazySchema(() =>
+  z.strictObject({
+    pattern: z.string().describe('The regex pattern'),
+    path: z.string().optional().describe('Search path'),
+  }),
+)
+```
+
+### Output schemas — `z.object()`
+
+```typescript
+const outputSchema = lazySchema(() =>
+  z.object({
+    numFiles: z.number(),
+    filenames: z.array(z.string()),
+    content: z.string().optional(),
+  }),
+)
+```
+
+### Semantic type wrappers
+
+For model-facing parameters that might be sent as strings:
+
+```typescript
+// Accepts: true, false, "true", "false", 1, 0
+replace_all: semanticBoolean(z.boolean().default(false).optional()),
+
+// Accepts: 5, "5", 5.0
+head_limit: semanticNumber(z.number().optional()),
+```
+
+## Permission patterns
+
+### Read-only tools
+
+```typescript
+async checkPermissions(input, context): Promise<PermissionDecision> {
+  return checkReadPermissionForTool(
+    GrepTool,
+    input,
+    context.getAppState().toolPermissionContext,
+  )
+}
+```
+
+### Write tools
+
+```typescript
+async checkPermissions(input, context): Promise<PermissionDecision> {
+  return checkWritePermissionForTool(
+    FileEditTool,
+    input,
+    context.getAppState().toolPermissionContext,
+  )
+}
+```
+
+## Tool registration
+
+Register the tool in `src/tools.ts`:
+
+```typescript
+import { GrepTool } from './tools/GrepTool/GrepTool.js'
+import { MyTool } from './tools/MyTool/MyTool.js'
+
+export function getAllBaseTools(): Tool[] {
+  return [
+    GrepTool,
+    FileEditTool,
+    FileReadTool,
+    // ...
+    MyTool,
+    // Conditional tools
+    ...(SleepTool ? [SleepTool] : []),
+  ]
+}
+```
+
+## Tool lifecycle
+
+1. **Registration** — Tool is imported and added to `getAllBaseTools()` in `tools.ts`
+2. **Assembly** — `assembleToolPool()` filters by permissions, environment, deny rules
+3. **Description** — Model receives tool descriptions in the system prompt
+4. **Invocation** — Model requests tool use with input JSON
+5. **Validation** — `validateInput()` checks input validity
+6. **Permission** — `checkPermissions()` checks if user has granted permission
+7. **Execution** — `call()` runs the tool logic
+8. **Result** — Output formatted via `mapToolResultToToolResultBlockParam()`
+9. **Rendering** — Ink renders the result via `renderToolResultMessage()`
